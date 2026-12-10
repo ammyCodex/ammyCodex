@@ -55,11 +55,11 @@ anime/  music/  pixel-games/  LLMs/  CTFs/  late-night-debugging/
 
 <a href="https://ammycodex.github.io/ammyCodex/play/"><img src="assets/byte-muncher.svg" width="56%" alt="Byte Muncher demo"/></a>
 
-**BYTE MUNCHER**: eat every bit, grab a 🔑 key to patch the bugs, then munch them.
+**BYTE MUNCHER**: eat every bit while the eval monsters (Hallucination, Retrieval Miss, Prompt Injection… then Latency) hunt you. Grab an **EVAL GATE** 🔑 to patch them, then munch them.
 
 <a href="https://ammycodex.github.io/ammyCodex/play/"><img src="assets/glitch-runner.svg" width="100%" alt="Glitch Runner demo"/></a>
 
-**GLITCH RUNNER**: jump the firewalls, dodge the drones, collect the data.
+**GLITCH RUNNER**: jump the firewalls, Hallucination, Regression and Prompt Injection; dodge the Latency drones; collect the data.
 
 </div>
 

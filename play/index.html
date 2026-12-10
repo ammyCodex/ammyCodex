@@ -45,8 +45,9 @@
     <span></span><button data-k="ArrowDown">▼</button><span></span>
   </div>
   <p class="help">
-    BYTE MUNCHER: arrows / WASD / swipe. Eat every bit. Grab a pink key to patch the bugs for a few seconds, then eat them.<br>
-    GLITCH RUNNER: SPACE / ↑ / tap to jump (double jump works). Jump firewalls and bugs, don't jump into drones, collect data.<br>
+    BYTE MUNCHER: arrows / WASD / swipe. Eat every bit while the eval monsters (Hallucination, Retrieval Miss, Prompt Injection, then Latency) hunt you.
+    Grab a pink EVAL GATE to patch them for a few seconds, then eat them.<br>
+    GLITCH RUNNER: SPACE / ↑ / tap to jump (double jump works). Jump firewalls, Hallucination, Regression and Prompt Injection; don't jump into the Latency drones.<br>
     ESC = menu · M = mute · <a href="https://github.com/ammyCodex">← back to github.com/ammyCodex</a>
   </p>
 </main>
@@ -90,12 +91,22 @@ function sprite(rows, pal) {
 }
 const BITBOT = sprite(["...KKKK...", "..KCCCCK..", ".KCCccCCK.", "KCCWKKWCCK", "KCCWKKWCCK", "KCCCCCCCCK", "KCcVVVVcCK", ".KCCCCCCK.", "..KCCCCK..", "...KKKK..."],
   { K: '#04121a', C: '#00e5ff', c: '#7ff8ff', W: '#fff', V: '#ff2bd6' });
-const BUGROWS = [["K..KK..K", ".KBBBBK.", "KBWBBWBK", ".BBBBBB.", "KBBBBBBK", ".BBBBBB.", "K.KBBK.K"],
-                 [".K.KK.K.", "KKBBBBKK", ".BWBBWB.", "KBBBBBBK", ".BBBBBB.", "KBBBBBBK", ".K.KK.K."]];
-const bugSprites = col => BUGROWS.map(r => sprite(r, { K: '#0b0614', B: col, W: '#fff' }));
 const RUNROWS = [["...KKKKK...", "..KCCCCCK..", "..KCVVVCK..", "..KCCCCCK..", "...KKKKK...", "..KPPPPPK..", ".KPPPPPPPK.", ".KPPPPPPPK.", "..KKPPPKK..", "..KK...KK..", ".KK.....KK."],
                  ["...KKKKK...", "..KCCCCCK..", "..KCVVVCK..", "..KCCCCCK..", "...KKKKK...", "..KPPPPPK..", ".KPPPPPPPK.", ".KPPPPPPPK.", "..KKPPPKK..", "...KK.KK...", "...KK.KK..."]];
 const RUNNER = RUNROWS.map(r => sprite(r, { K: '#0b0614', C: '#00e5ff', V: '#ff2bd6', P: '#7b3fe4' }));
+// eval monsters: the five failure modes from the Eval Arena on the profile, now chasing you
+const MONROWS = [["..K....K..", ".KBK..KBK.", ".KBBKKBBK.", "KBBBBBBBBK", "KBWKBBWKBK", "KBBBBBBBBK", "KBKBKBKBBK", "KBBBBBBBBK", ".KKBKKBKK."],
+                 ["..K....K..", ".KBK..KBK.", ".KBBKKBBK.", "KBBBBBBBBK", "KBKWBBKWBK", "KBBBBBBBBK", "KBBKBKBKBK", "KBBBBBBBBK", "KK.KKBK.KK"]];
+const monCache = {};
+const monSprites = col => monCache[col] = monCache[col] || MONROWS.map(r => sprite(r, { K: '#0b0614', B: col, W: '#fff' }));
+const EVALS = { HALLUCINATION: '#ff3860', 'RETRIEVAL MISS': '#ff9f1c', 'PROMPT INJECTION': '#c77dff', LATENCY: '#00e5ff', REGRESSION: '#00ff9c' };
+// floating "+200 HALLUCINATION PATCHED" style messages, shared by both games
+function popup(list, s, x, y, col) { list.push({ s, x, y, col, t: 1.2 }); }
+function drawPops(list, dt) {
+  for (const p of list) { p.t -= dt; p.y -= 30 * dt; g.globalAlpha = Math.max(0, Math.min(1, p.t)); text(p.s, p.x, p.y, 9, p.col, 'center', 8); }
+  g.globalAlpha = 1;
+  return list.filter(p => p.t > 0);
+}
 const DRONE = sprite(["K.......K", "KK.....KK", ".KKKKKKK.", "KGGGGGGGK", "KGRGGGRGK", ".KKKKKKK."], { K: '#0b0614', G: '#8a8fa8', R: '#ff3860' });
 
 function text(s, x, y, size = 12, col = '#fff', align = 'center', glow = 0) {
@@ -203,7 +214,7 @@ function step(m, dt, choose) {
 
 const Muncher = {
   init() {
-    this.score = 0; this.lives = 3; this.level = 1; this.over = false; this.t = 0;
+    this.score = 0; this.lives = 3; this.level = 1; this.over = false; this.t = 0; this.pops = []; this.killer = null;
     this.hi = store.get('ammy-hi-m', 0);
     this.fill(); this.reset();
   },
@@ -217,16 +228,22 @@ const Muncher = {
     const sp = 1 + (this.level - 1) * .1;
     this.hero = mover(9, 7, 5.2 * sp);
     this.hero.onTile = m => this.eat(m);
-    this.bugs = [[8, 5, C.red], [10, 5, '#ff9f1c'], [9, 3, '#c77dff']].map(([x, y, col], i) => {
-      const b = mover(x, y, 3.4 * sp); b.col = col; b.spr = bugSprites(col); b.home = [x, y]; b.wait = 2.5 + i * 2; return b;
+    const crew = [[8, 5, 'HALLUCINATION'], [10, 5, 'RETRIEVAL MISS'], [9, 3, 'PROMPT INJECTION']];
+    if (this.level >= 2) crew.push([10, 5, 'LATENCY']);                    // a fourth monster from level 2
+    this.bugs = crew.map(([x, y, name], i) => {
+      const b = mover(x, y, 3.4 * sp); b.name = name; b.spr = monSprites(EVALS[name]); b.home = [x, y]; b.wait = 2.5 + i * 2; return b;
     });
+    this.pops = this.pops || [];
     this.scared = 0; this.ready = 1.6; this.chain = 0;
   },
   eat(m) {
     const k = m.tx + ',' + m.ty;
     if (this.bits.delete(k)) { this.score += 10; beep(880 + (this.bits.size % 2) * 120, .03); }
-    if (this.keys.delete(k)) { this.score += 50; this.scared = 6.5; this.chain = 0; beep(300, .35, 'sawtooth', .05, 600); }
-    if (!this.bits.size && !this.keys.size) { this.level++; beep(523, .1); beep(784, .25); this.fill(); this.reset(); this.ready = 2; }
+    if (this.keys.delete(k)) {
+      this.score += 50; this.scared = 6.5; this.chain = 0; beep(300, .35, 'sawtooth', .05, 600);
+      popup(this.pops, 'EVAL GATE ON!', OX + m.tx * T + T / 2, OY + m.ty * T, C.pink);
+    }
+    if (!this.bits.size && !this.keys.size) { this.level++; this.killer = null; beep(523, .1); beep(784, .25); this.fill(); this.reset(); this.ready = 2; }
   },
   update(dt, keys) {
     this.t += dt;
@@ -265,9 +282,10 @@ const Muncher = {
       if (Math.hypot(bx - hx, by - hy) < .65) {
         if (this.scared > 0) {
           this.chain++; this.score += 200 * this.chain; beep(1200, .15, 'square', .05, -900);
+          popup(this.pops, `${b.name} PATCHED +${200 * this.chain}`, OX + bx * T + T / 2, OY + by * T, EVALS[b.name]);
           b.tx = b.home[0]; b.ty = b.home[1]; b.p = 0; b.dx = b.dy = 0; b.wait = 2.5;
         } else {
-          this.lives--; beep(400, .6, 'sawtooth', .06, -360);
+          this.lives--; this.killer = b.name; beep(400, .6, 'sawtooth', .06, -360);
           if (this.lives <= 0) { this.over = true; if (this.score > this.hi) { this.hi = this.score; store.set('ammy-hi-m', this.hi); } }
           else this.reset();
           return;
@@ -306,18 +324,23 @@ const Muncher = {
     for (const b of this.bugs) {
       const [x, y] = posOf(b);
       const blink = this.scared > 0 && this.scared < 2 && (this.t * 8 | 0) % 2;
-      const img = this.scared > 0 && !blink ? (this._blue = this._blue || bugSprites('#3a86ff'))[frame] : b.spr[frame];
-      g.drawImage(img, OX + x * T + 2, OY + y * T + 3, 28, 25);
+      const img = this.scared > 0 && !blink ? monSprites('#3a86ff')[frame] : b.spr[frame];
+      g.drawImage(img, OX + x * T + 1, OY + y * T + 3, 30, 27);
     }
+    this.pops = drawPops(this.pops, 1 / 60);
     const [hx, hy] = posOf(this.hero);
     g.save(); g.shadowColor = C.cyan; g.shadowBlur = 10; g.drawImage(BITBOT, OX + hx * T + 1, OY + hy * T + 1, 30, 30); g.restore();
     for (let i = 0; i < this.lives; i++) g.drawImage(BITBOT, OX + i * 26, OY + MH * T + 10, 20, 20);
     text('ESC MENU', OX + MW * T, OY + MH * T + 20, 9, '#9d8fd8', 'right');
-    if (this.ready > 0) text(this.level > 1 && this.ready > 1.6 ? 'LEVEL ' + this.level : 'READY!', W / 2, OY + 7 * T + T / 2 - 32, 16, C.gold, 'center', 10);
+    if (this.ready > 0 && !this.over) {
+      text(this.level > 1 && this.ready > 1.6 ? 'LEVEL ' + this.level : 'READY!', W / 2, OY + 7 * T + T / 2 - 32, 16, C.gold, 'center', 10);
+      if (this.killer) text('CAUGHT BY ' + this.killer, W / 2, OY + 3 * T + T / 2, 10, EVALS[this.killer], 'center', 8);
+    }
     if (this.over) {
       g.fillStyle = '#07021acc'; g.fillRect(0, 0, W, H);
-      text('GAME OVER', W / 2, 180, 30, C.pink, 'center', 16);
-      text('SCORE ' + this.score, W / 2, 235, 14, '#fff');
+      text('GAME OVER', W / 2, 170, 30, C.pink, 'center', 16);
+      text('CAUGHT BY ' + this.killer, W / 2, 215, 11, EVALS[this.killer] || '#fff', 'center', 8);
+      text('SCORE ' + this.score, W / 2, 245, 14, '#fff');
       if ((this.t * 2 | 0) % 2) text('ENTER / TAP TO RETRY', W / 2, 290, 11, C.mint);
     }
   },
@@ -358,8 +381,10 @@ const Runner = {
     if (this.next <= 0) {
       const r = Math.random();
       if (r < .45) this.obs.push({ kind: 'wall', x: W + 20, y: GY - 40, w: 30, h: 40 });
-      else if (r < .75) this.obs.push({ kind: 'bug', x: W + 20, y: GY - 28, w: 32, h: 28 });
-      else this.obs.push({ kind: 'drone', x: W + 20, y: GY - 112, w: 36, h: 24 });
+      else if (r < .75) {
+        const name = ['HALLUCINATION', 'REGRESSION', 'PROMPT INJECTION'][Math.random() * 3 | 0];
+        this.obs.push({ kind: 'mon', name, x: W + 20, y: GY - 32, w: 36, h: 32 });
+      } else this.obs.push({ kind: 'drone', name: 'LATENCY', x: W + 20, y: GY - 112, w: 36, h: 24 });
       if (Math.random() < .6) { const n = 1 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) this.coinsOn.push({ x: W + 160 + i * 34, y: GY - 70 - Math.random() * 90 }); }
       this.next = Math.max(.55, 1.5 - this.speed / 1200) + Math.random() * .7;
     }
@@ -371,7 +396,7 @@ const Runner = {
     const px = 120 + 8, pw = 28, py = this.y - 44 + 6, ph = 36;
     for (const o of this.obs) {
       if (px < o.x + o.w - 4 && px + pw > o.x + 4 && py < o.y + o.h - 4 && py + ph > o.y + 4) {
-        this.over = true; this.flash = .3; beep(220, .7, 'sawtooth', .06, -180);
+        this.over = true; this.killer = o.name || 'FIREWALL'; this.flash = .3; beep(220, .7, 'sawtooth', .06, -180);
         if (this.score > this.hi) { this.hi = this.score; store.set('ammy-hi-r', this.hi); }
       }
     }
@@ -404,12 +429,13 @@ const Runner = {
       if (o.kind === 'wall') {
         g.shadowColor = '#ff6b35';
         for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { g.fillStyle = (r + c) % 2 ? '#ff6b35' : C.gold; g.fillRect(o.x + c * 10, o.y + r * 10, 9, 9); }
-      } else if (o.kind === 'bug') {
-        g.shadowColor = C.red; g.drawImage((this._bug = this._bug || bugSprites(C.red))[(this.t * 8 | 0) % 2], o.x, o.y, o.w, o.h);
+      } else if (o.kind === 'mon') {
+        g.shadowColor = EVALS[o.name]; g.drawImage(monSprites(EVALS[o.name])[(this.t * 8 | 0) % 2], o.x, o.y, o.w, o.h);
       } else {
-        g.shadowColor = C.red; g.drawImage(DRONE, o.x, o.y + Math.sin(this.t * 6) * 3, o.w, o.h);
+        g.shadowColor = EVALS.LATENCY; g.drawImage(DRONE, o.x, o.y + Math.sin(this.t * 6) * 3, o.w, o.h);
       }
       g.restore();
+      if (o.name) text(o.name, o.x + o.w / 2, o.y - 10, 7, EVALS[o.name]);   // name tag
     }
     for (const c of this.coinsOn) {
       g.save(); g.fillStyle = C.gold; g.shadowColor = C.gold; g.shadowBlur = 10;
@@ -425,8 +451,9 @@ const Runner = {
     if (this.flash > 0) { g.fillStyle = `rgba(255,43,214,${this.flash})`; g.fillRect(0, 0, W, H); }
     if (this.over) {
       g.fillStyle = '#07021acc'; g.fillRect(0, 0, W, H);
-      text('SYSTEM CRASH', W / 2, 170, 28, C.pink, 'center', 16);
-      text('SCORE ' + this.score + '  ·  DATA ' + this.coins, W / 2, 228, 13, '#fff');
+      text('SYSTEM CRASH', W / 2, 160, 28, C.pink, 'center', 16);
+      text('CRASHED INTO: ' + this.killer, W / 2, 205, 11, EVALS[this.killer] || '#ff6b35', 'center', 8);
+      text('SCORE ' + this.score + '  ·  DATA ' + this.coins, W / 2, 238, 13, '#fff');
       if ((this.t * 2 | 0) % 2) text('ENTER / TAP TO REBOOT', W / 2, 285, 11, C.mint);
     }
   },

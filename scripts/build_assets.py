@@ -61,26 +61,28 @@ BITBOT = [
 ]
 BITBOT_PAL = dict(K='#04121a', C='#00e5ff', c='#7ff8ff', W='#ffffff', V='#ff2bd6')
 
-# Bug enemy, two leg frames
+# Eval monsters (same sprite as the Eval Arena bosses), two frames: eyes and teeth shift
 BUG_A = [
-    "K..KK..K",
-    ".KBBBBK.",
-    "KBWBBWBK",
-    ".BBBBBB.",
-    "KBBBBBBK",
-    ".BBBBBB.",
-    "K.KBBK.K",
-    "........",
+    "..K....K..",
+    ".KBK..KBK.",
+    ".KBBKKBBK.",
+    "KBBBBBBBBK",
+    "KBWKBBWKBK",
+    "KBBBBBBBBK",
+    "KBKBKBKBBK",
+    "KBBBBBBBBK",
+    ".KKBKKBKK.",
 ]
 BUG_B = [
-    ".K.KK.K.",
-    "KKBBBBKK",
-    ".BWBBWB.",
-    "KBBBBBBK",
-    ".BBBBBB.",
-    "KBBBBBBK",
-    ".K.KK.K.",
-    "........",
+    "..K....K..",
+    ".KBK..KBK.",
+    ".KBBKKBBK.",
+    "KBBBBBBBBK",
+    "KBKWBBKWBK",
+    "KBBBBBBBBK",
+    "KBBKBKBKBK",
+    "KBBBBBBBBK",
+    "KK.KKBK.KK",
 ]
 
 # Runner robot, two run frames
@@ -272,12 +274,12 @@ def muncher():
         _, BL = walk(loop)
         bdur = BL / 3.1
         colors = ';'.join(col if v == 'red' else '#3a86ff' for v in vals)
-        body = lambda rows: pixels(rows, {'K': '#0b0614', 'B': col, 'W': '#fff'}, 3, -12, -12)
+        body = lambda rows: pixels(rows, {'K': '#0b0614', 'B': col, 'W': '#fff'}, 2.8, -14, -13)
         bugs.append(f'''<g><animateMotion path="{path(loop)}" dur="{bdur:.2f}s" begin="-{phase * bdur:.2f}s" repeatCount="indefinite"/>
 <g filter="url(#glow)"><g><animate attributeName="opacity" values="1;0" dur=".36s" calcMode="discrete" repeatCount="indefinite"/>{body(BUG_A)}</g>
 <g opacity="0"><animate attributeName="opacity" values="0;1" dur=".36s" calcMode="discrete" repeatCount="indefinite"/>{body(BUG_B)}</g></g>
 <rect x="-12" y="-12" width="24" height="24" fill="{col}" opacity="0"><animate attributeName="opacity" values="{';'.join('0' if v == 'red' else '.55' for v in vals)}" keyTimes="{';'.join(f'{k:.4f}' for k in kts)}" calcMode="discrete" dur="{dur:.2f}s" repeatCount="indefinite"/><animate attributeName="fill" values="{colors}" keyTimes="{';'.join(f'{k:.4f}' for k in kts)}" calcMode="discrete" dur="{dur:.2f}s" repeatCount="indefinite"/></rect></g>''')
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Byte Muncher: a robot eats bits in a neon maze while bugs patrol">
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Byte Muncher: a robot eats bits in a neon maze while eval monsters (Hallucination, Retrieval Miss, Prompt Injection) hunt it">
 <defs>{GLOW}{SCAN}<style>
 .t{{font-family:{FONT};font-weight:700;font-size:16px}}
 .pulse{{animation:pulse .8s ease-in-out infinite alternate}}
@@ -324,7 +326,7 @@ def runner():
     bug = pixels(BUG_A, {'K': '#0b0614', 'B': '#ff3860', 'W': '#fff'}, 4)
     coin = '<rect x="-9" y="-9" width="18" height="18" rx="4" fill="#ffd23f"/><text x="0" y="5" font-family="monospace" font-weight="700" font-size="13" text-anchor="middle" fill="#0b0614">1</text>'
     firewall = ''.join(f'<rect x="{c * 9}" y="{r * 9}" width="8" height="8" fill="{"#ff6b35" if (r + c) % 2 else "#ffd23f"}"/>' for r in range(4) for c in range(3))
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Glitch Runner: a robot runs through a neon city, jumping over firewalls and bugs">
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Glitch Runner: a robot runs through a neon city, jumping over firewalls and the Hallucination monster">
 <defs>{GLOW}{SCAN}
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090018"/><stop offset="1" stop-color="#2b0a4f"/></linearGradient>
 <style>
@@ -351,7 +353,7 @@ def runner():
 <line x1="0" y1="{G}" x2="{W}" y2="{G}" stroke="#00f0ff" stroke-width="3" filter="url(#glow)"/>
 <g class="dash">{''.join(f'<rect x="{x}" y="{G + 18}" width="20" height="3" fill="#7b3fe4"/>' for x in range(0, W + 80, 40))}</g>
 <g class="ob" filter="url(#glow)"><g transform="translate(0 {G - 36})">{firewall}</g><g class="coin" transform="translate(13 {G - 108})">{coin}</g></g>
-<g class="ob2" filter="url(#glow)"><g transform="translate(0 {G - 28})">{bug}</g><g class="coin2" transform="translate(16 {G - 108})">{coin}</g></g>
+<g class="ob2" filter="url(#glow)"><g transform="translate(0 {G - 36})">{bug}</g><text x="20" y="{G - 46}" font-family="monospace" font-weight="700" font-size="11" fill="#ff3860" text-anchor="middle">HALLUCINATION</text><g class="coin2" transform="translate(16 {G - 108})">{coin}</g></g>
 <g transform="translate({RX} {G - 44})"><g class="jump" filter="url(#glow)"><g class="fa">{run_a}</g><g class="fb">{run_b}</g></g></g>
 <text x="16" y="28" class="t" fill="#00f0ff">GLITCH RUNNER</text>
 <text x="{W - 16}" y="28" class="t blink" fill="#ffd23f" text-anchor="end">▶ PRESS START</text>
