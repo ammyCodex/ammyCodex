@@ -201,10 +201,10 @@ function toast(msg, ms = 2600) { const d = document.createElement('div'); d.clas
 
 // ───────────────────────── OFFICE (canvas)
 const cv = $('office'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
-const SOLIDS = [[0, 0, 960, 96], [20, 104, 60, 120], [140, 150, 150, 52], [140, 350, 150, 52], [620, 300, 170, 52], [870, 104, 56, 66], [380, 455, 170, 50], [24, 470, 40, 44], [900, 470, 40, 44]];
+const SOLIDS = [[0, 0, 960, 96], [20, 104, 60, 120], [140, 150, 150, 52], [140, 350, 150, 52], [620, 300, 170, 52], [306, 196, 34, 22], [870, 104, 56, 66], [380, 455, 170, 50], [24, 470, 40, 44], [900, 470, 40, 44]];
 const SPOTS = {
   desk: { x: 705, y: 395, label: 'E · Sit down & log in' },
-  priya: { x: 215, y: 232, label: 'E · Talk to Priya' },
+  priya: { x: 322, y: 262, label: 'E · Talk to Priya' },
   coffee: { x: 898, y: 196, label: 'E · Coffee' },
   board: { x: 500, y: 120, label: 'E · Read the whiteboard' },
 };
@@ -233,22 +233,47 @@ function interact() {
   if (id === 'coffee') { S.coffee++; bubble = { who: 'Coffee machine', text: S.coffee > 2 ? 'Cup #' + S.coffee + '. Your evals will be very, very fast.' : '☕ Fresh coffee. +focus', t: 3 }; beep(300, .15, 'triangle'); }
   if (id === 'board') bubble = { who: 'Whiteboard', text: 'RELEASE GATES → faithfulness ≥ 0.85 · recall@k ≥ 0.80 · injection pass ≥ 0.95 · p95 ≤ 2.5 s. "No vibes. Only evals."', t: 6 };
 }
-function person(x, y, dir, step, pal, seated) {
-  const s = 3, px = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x + a * s), Math.round(y + b * s), w * s, h * s); };
-  const back = dir === 'up', side = dir === 'left' || dir === 'right', flip = dir === 'left' ? -1 : 1;
-  px(-6, -1, 12, 2, '#0006');                                               // shadow
-  if (!seated) { const l = step ? 1 : 0; px(-4, -8 + l, 3, 7 - l, '#0b1226'); px(1, -8 + (1 - l), 3, 7 - (1 - l), '#0b1226'); }
-  px(-6, -17, 12, 10, pal.hoodie); px(-6, -9, 12, 1, pal.shade);           // body
-  if (!back) px(-1, -14, 2, 2, pal.led);
-  px(-5, -26, 10, 9, back ? pal.hair : pal.skin);                          // head
-  px(-6, -28, 12, 4, pal.hair);
-  if (back) { px(-5, -24, 10, 6, pal.hair); px(-1, -19, 3, 3, pal.hair); }
-  else if (side) { px(flip > 0 ? -6 : 3, -25, 3, 6, pal.hair); px(flip > 0 ? 1 : -5, -22, 4, 2, pal.visor); px(flip > 0 ? -8 : 5, -24, 3, 7, pal.hair); }
-  else { px(-6, -25, 2, 6, pal.hair); px(4, -25, 2, 6, pal.hair); px(-4, -22, 8, 2, pal.visor); px(-1, -19, 2, 1, '#c2185b'); }
-  if (pal.headset && !back) { px(-7, -23, 2, 4, '#2b2b3a'); px(5, -23, 2, 4, '#2b2b3a'); }
+// ───── character sprites: 16×24 pixel art, drawn 3× (front / back / side + walk frames)
+// K outline · H/h hair · S skin · V visor · W visor shine · M mouth · G/g headset + LED · P/p hoodie · J/j jeans · B shoes
+const BODY_LOW = ["...KPPPPPPPPK...", "..KPPPPPPPPPPK..", ".KPPpPPggPPpPPK.", ".KPPpPPPPPPpPPK.", ".KSKpPPPPPPpKSK.", "..K.KPPPPPPK.K..", "....KJJJJJJK....", "....KJJjjJJK...."];
+const SPRITES = {
+  down: ["......KKKK......", "....KKHHHHKK....", "...KHHhhHHHHK...", "..KHHhHHHHHHHK..", "..KHHHHHHHHHHK..", "..KHSSSSSSSSHK..", ".GKSVVVVVVVVSKG.", ".GKSVWVVVVWVSKG.",
+    ".gKSSSSSSSSSSKg.", "..KSSSSMMSSSSK..", "...KKSSSSSSKK...", "....KKKSSKKK....", ...BODY_LOW],
+  up: ["......KKKK......", "....KKHHHHKK....", "...KHHHHHHHHK...", "..KHHHhHHHHHHK..", "..KHHHHHHHHHHK..", "..KHHHHHHHHHHK..", ".GKHHHHHHHHHHKG.", ".GKHHHHHHHHHHKG.",
+    ".gKHHHHHHHHHHKg.", "..KKHHHHHHHHKK..", "...KKKHHHHKKK...", "....KKKHHKKK....", "...KPPPHHPPPK...", "..KPPPPHHPPPPK..", ".KPPpPPKKPPpPPK.", ...BODY_LOW.slice(3)],
+  side: [".....KKKKK......", "....KHHHHHKK....", "...KHHHhhHHHK...", "..KHHHHHhHHHHK..", ".KHHHHHHHHHHHK..", ".KHHHHHSSSSSHK..", ".KHHHGSSVVVVSK..", "KHHKGgSSVWVVSK..",
+    "KHHKGGSSSSSSSK..", "KHHHKSSSSSMSK...", ".KHHKKSSSSSK....", ".KHK..KSSKK.....", "..K..KPPPPPPK...", "....KPPPPPPPK...", "....KPpPPPPPPK..", "....KPpPPPPPPK..",
+    "....KPpPPSSK....", ".....KPPPPPK....", ".....KJJJJJK....", ".....KJJjJJK...."],
+};
+const LEGS = {
+  down: [["....KJJKKJJK....", "....KJJKKJJK....", "...KBBBKKBBBK...", "...KKKK..KKKK..."],
+         ["....KJJKKJJK....", "....KJJKKJJK....", "....KBBKKJJK....", "....KKK.KBBBK..."],
+         ["....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKBBK....", "...KBBBK.KKK...."]],
+  side: [[".....KJJKJJK....", ".....KJJKJJK....", ".....KBBKBBBK...", ".....KKKKKKKK..."],
+         ["....KJJK.KJJK...", "...KJJK...KJJK..", "..KBBBK...KBBBK.", "..KKKKK...KKKKK."],
+         [".....KJJKJJK....", ".....KJJKJJK....", ".....KBBKBBBK...", ".....KKKKKKKK..."]],
+};
+LEGS.up = LEGS.down;
+const spriteCache = {};
+function personSprite(pal, dir, step, seated) {
+  const key = pal.name + dir + step + seated;
+  if (spriteCache[key]) return spriteCache[key];
+  const base = SPRITES[dir === 'left' || dir === 'right' ? 'side' : dir], legs = LEGS[dir === 'left' || dir === 'right' ? 'side' : dir][step];
+  const rows = seated ? base.slice(0, 18) : [...base, ...legs];
+  const c = document.createElement('canvas'); c.width = 16; c.height = rows.length; const x = c.getContext('2d');
+  rows.forEach((r, y) => [...r].forEach((ch, i) => { const col = pal[ch]; if (col) { x.fillStyle = col; x.fillRect(dir === 'left' ? 15 - i : i, y, 1, 1); } }));
+  return spriteCache[key] = c;
 }
-const AMMY = { hair: '#26375e', skin: '#f2c4a0', hoodie: '#00b4ff', shade: '#006a99', visor: '#ff2e4c', led: '#ff2e4c', headset: true };
-const PRIYA = { hair: '#2a1d12', skin: '#c98d65', hoodie: '#ffc400', shade: '#a67f00', visor: '#16305e', led: '#fff' };
+function person(x, y, dir, step, pal, seated) {
+  const spr = personSprite(pal, dir, step, seated), S3 = 3, bob = step === 1 ? -S3 : 0;
+  g.fillStyle = '#0008'; g.beginPath(); g.ellipse(x, y - 2, 20, 6, 0, 0, 7); g.fill();          // shadow
+  g.imageSmoothingEnabled = false;
+  g.drawImage(spr, Math.round(x - 8 * S3), Math.round(y - spr.height * S3 + bob), 16 * S3, spr.height * S3);
+}
+const AMMY = { name: 'ammy', K: '#02040a', H: '#26375e', h: '#4a6aa8', S: '#f2c4a0', V: '#ff2e4c', W: '#ffd6dc', M: '#c2185b', G: '#2b2b3a', g: '#ff2e4c',
+  P: '#00b4ff', p: '#0084c2', J: '#1b2a4a', j: '#2c3f66', B: '#e8f4ff' };
+const PRIYA = { name: 'priya', K: '#02040a', H: '#3a2414', h: '#6b4426', S: '#c98d65', V: '#c98d65', W: '#02040a', M: '#8c3a3a', G: '#3a2414', g: '#3a2414',
+  P: '#ffc400', p: '#c99a00', J: '#2a2a3a', j: '#3a3a52', B: '#1b2a4a' };
 function desk(x, y, w, glow) {
   g.fillStyle = '#16305e'; g.fillRect(x, y, w, 52); g.fillStyle = '#0d1d3d'; g.fillRect(x, y + 40, w, 12);
   const mx = x + w / 2 - 34; g.fillStyle = '#02060f'; g.fillRect(mx, y - 30, 68, 40); g.fillStyle = '#1b2a4a'; g.fillRect(mx + 30, y + 10, 8, 8);
@@ -275,7 +300,6 @@ function drawOffice(dt) {
   g.fillStyle = '#0d1d3d'; g.fillRect(20, 104, 60, 120); for (let i = 0; i < 8; i++) { g.fillStyle = '#16305e'; g.fillRect(26, 110 + i * 14, 48, 10);
     g.fillStyle = (i + Math.floor(T * 4)) % 3 ? '#2ee6a6' : '#ff2e4c'; g.fillRect(66, 113 + i * 14, 4, 4); }
   // desks
-  person(215, 168, 'down', 0, PRIYA, true);                                     // Priya sits behind her desk (drawn first so the desk covers her)
   desk(140, 150, 150, false); desk(140, 350, 150, false); desk(620, 300, 170, true);
   g.fillStyle = '#1b2a4a'; g.fillRect(690, 365, 30, 22);                         // your chair
   // coffee machine, couch, plants
@@ -288,12 +312,14 @@ function drawOffice(dt) {
     if (keys.has('ArrowLeft')) { dx -= sp; P.dir = 'left'; } if (keys.has('ArrowRight')) { dx += sp; P.dir = 'right'; }
     if (keys.has('ArrowUp')) { dy -= sp; P.dir = 'up'; } if (keys.has('ArrowDown')) { dy += sp; P.dir = 'down'; }
     if (dx && !blocked(P.x + dx, P.y)) P.x += dx; if (dy && !blocked(P.x, P.y + dy)) P.y += dy;
-    P.step = (dx || dy) ? Math.floor(T * 8) % 2 : 0;
+    P.step = (dx || dy) ? 1 + Math.floor(T * 8) % 2 : 0;                    // 0 stand · 1/2 walk frames
   }
-  person(P.x, P.y, P.dir, P.step, AMMY, false);
+  // people, drawn back to front so whoever is lower on screen stands in front
+  [[214, () => person(322, 214, Math.floor(T / 3) % 4 === 3 ? 'left' : 'down', 0, PRIYA, false)],   // Priya glances at her screen now and then
+   [P.y, () => person(P.x, P.y, P.dir, P.step, AMMY, false)]].sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
   // prompts and bubbles
   const n = nearSpot();
-  if (n && !S.sitting) { const s = n[1]; label(s.label, P.x, P.y - 70, '#ffc400'); }
+  if (n && !S.sitting) { const s = n[1]; label(s.label, P.x, P.y - 96, '#ffc400'); }
   if (S.mission === 0 && !n) { const a = Math.sin(T * 5) * 4; g.fillStyle = '#ffc400'; g.beginPath(); g.moveTo(705, 268 + a); g.lineTo(695, 252 + a); g.lineTo(715, 252 + a); g.fill(); }
   if (bubble) { bubble.t -= dt; speech(bubble.who, bubble.text); if (bubble.t <= 0) bubble = null; }
   g.font = "9px 'Press Start 2P'"; g.textAlign = 'left'; g.fillStyle = '#7f9cc4'; g.fillText('NIMBUS CLOUD · AI TEAM · ' + clock(), 14, H - 12);
