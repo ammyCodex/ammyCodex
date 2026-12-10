@@ -23,13 +23,13 @@ ammy@bellevue:~$ cat now.txt
 
 <div align="center">
 
-## 🎮 EVAL OPS · *a game that teaches LLM evals*
+## 🎮 EVAL OPS · *an office sim where you do real LLM eval work*
 
-<a href="https://ammycodex.github.io/ammyCodex/play/"><img src="assets/eval-ops.svg" width="100%" alt="Eval Ops preview"/></a>
+<a href="https://ammycodex.github.io/ammyCodex/play/"><img src="assets/eval-ops.gif" width="100%" alt="Eval Ops office sim: walk to the desk, log in to AmmyOS, run evals"/></a>
 
-You're the eval engineer on call. LLM answers stream in: judge each one before the timer runs out, or a monster escapes to prod.<br>
-**6 levels:** faithfulness → retrieval → prompt injection → metrics (recall@k, MRR, p95) → LLM-as-judge → **boss: the CI gate**.<br>
-Every answer explains *why*, so you finish knowing how real teams evaluate RAG. **[▶ Play it in your browser](https://ammycodex.github.io/ammyCodex/play/)**
+Walk to your desk, log in to **AmmyOS**, and work a real eval day on a RAG support bot:<br>
+**clean the golden set → run a baseline → hand-label vs the LLM judge → tune top-k, chunk size, temperature and guardrails until every gate is green → ship or block PRs in CI.**<br>
+A real simulation runs underneath, so every knob has a real tradeoff. **[▶ Play it in your browser](https://ammycodex.github.io/ammyCodex/play/)**
 
 <img src="assets/eval-arena.svg" width="100%" alt="Eval Arena: hallucination, retrieval miss, prompt injection, latency, regression"/>
 

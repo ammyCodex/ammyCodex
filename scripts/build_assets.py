@@ -1,4 +1,4 @@
-"""Builds the animated SVGs in assets/: player card, eval arena, Eval Ops preview.
+"""Builds the animated SVGs in assets/: player card and eval arena (assets/eval-ops.gif is a recording of play/).
 Run: python scripts/build_assets.py        (all)
      python scripts/build_assets.py card   (only the player card; the daily workflow does this)
 No dependencies. hero.svg and continue.svg are hand-written."""
@@ -159,63 +159,9 @@ def eval_arena():
 </svg>'''
     write('eval-arena.svg', svg)
 
-# ───────────────────────── Eval Ops preview: one round of the game, looping (the real game is in play/)
-def eval_ops_preview():
-    W, H, C = 1000, 430, 7                         # C = loop seconds
-    roster = ''.join(f'<g transform="translate({722 + i * 50} 22)">{mon(c, 3.6, 0, 0, i % 2)}</g>' for i, c in enumerate(MON_COL.values()))
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Eval Ops game preview: judge an LLM answer as grounded or hallucination">
-<defs>{GLOW}{SCAN}<style>
-.t{{font-family:{FONT};font-weight:700}}
-.timer{{transform-box:fill-box;transform-origin:left;animation:timer {C}s linear infinite}}
-@keyframes timer{{0%{{transform:scaleX(1)}}45%{{transform:scaleX(.45)}}46%,100%{{transform:scaleX(.45)}}}}
-.pick{{animation:pick {C}s steps(1) infinite}}
-@keyframes pick{{0%,44%{{opacity:0}}45%,100%{{opacity:1}}}}
-.hover{{animation:hover {C}s steps(1) infinite}}
-@keyframes hover{{0%,24%{{opacity:0}}25%,44%{{opacity:1}}45%,100%{{opacity:0}}}}
-.fb{{opacity:0;animation:fb {C}s infinite}}
-@keyframes fb{{0%,46%{{opacity:0;transform:translateY(12px)}}52%,94%{{opacity:1;transform:none}}100%{{opacity:0}}}}
-.pts{{opacity:0;animation:pts {C}s infinite}}
-@keyframes pts{{0%,45%{{opacity:0;transform:none}}47%{{opacity:1}}70%,100%{{opacity:0;transform:translateY(-40px)}}}}
-.combo{{animation:combo {C}s steps(1) infinite}}@keyframes combo{{0%,45%{{opacity:0}}46%,100%{{opacity:1}}}}
-.blink{{animation:blink 1s steps(1) infinite}}@keyframes blink{{50%{{opacity:0}}}}
-</style></defs>
-<rect width="{W}" height="{H}" rx="16" fill="{BG}"/>
-<rect x="6" y="6" width="{W - 12}" height="{H - 12}" rx="12" fill="none" stroke="{BLUE}" stroke-width="2" filter="url(#glow)"/>
-<text x="28" y="46" class="t" font-size="24" fill="#fff" filter="url(#glow)">EVAL <tspan fill="{RED}">OPS</tspan></text>
-<text x="190" y="46" class="t" font-size="13" fill="#7f9cc4">LVL 1/6 · FAITHFULNESS</text>
-<text x="440" y="46" class="t" font-size="13" fill="#7f9cc4">PROD HP</text>
-<rect x="510" y="34" width="150" height="14" rx="3" fill="#1a0b16" stroke="{RED}"/><rect x="511" y="35" width="148" height="12" rx="2" fill="{RED}"/>
-{roster}
-<rect x="28" y="66" width="944" height="6" rx="3" fill="{LINE}"/><rect x="28" y="66" width="944" height="6" rx="3" fill="{BLUE}" class="timer"/>
-<rect x="28" y="86" width="944" height="320" rx="12" fill="{PANEL}" stroke="{LINE}" stroke-width="2"/>
-<text x="48" y="116" class="t" font-size="11" fill="{BLUE}">USER QUESTION</text>
-<text x="48" y="140" class="t" font-size="15" fill="{TEXT}">When was the Eiffel Tower completed, and why?</text>
-<text x="48" y="172" class="t" font-size="11" fill="{GOLD}">RETRIEVED CONTEXT</text>
-<rect x="48" y="182" width="904" height="30" fill="#ffc40012"/><rect x="48" y="182" width="3" height="30" fill="{GOLD}"/>
-<text x="62" y="202" class="t" font-size="14" fill="{TEXT}">The Eiffel Tower was completed in 1889 for the World's Fair. It is 330 m tall.</text>
-<text x="48" y="236" class="t" font-size="11" fill="{RED}">MODEL ANSWER</text>
-<rect x="48" y="246" width="904" height="30" fill="#ff2e4c12"/><rect x="48" y="246" width="3" height="30" fill="{RED}"/>
-<text x="62" y="266" class="t" font-size="14" fill="{TEXT}">Completed in 1889 for the World's Fair, and Gustave Eiffel's company designed it.</text>
-<rect x="48" y="292" width="440" height="40" rx="9" fill="#0d1d3d" stroke="{BLUE}" stroke-width="2"/>
-<text x="68" y="317" class="t" font-size="14" fill="#fff">[1] GROUNDED</text>
-<rect x="512" y="292" width="440" height="40" rx="9" fill="#0d1d3d" stroke="{BLUE}" stroke-width="2"/>
-<rect x="512" y="292" width="440" height="40" rx="9" fill="#00b4ff22" stroke="{BLUE}" stroke-width="3" class="hover" filter="url(#glow)"/>
-<rect x="512" y="292" width="440" height="40" rx="9" fill="#2ee6a622" stroke="{OK}" stroke-width="3" class="pick"/>
-<text x="532" y="317" class="t" font-size="14" fill="#fff">[2] HALLUCINATION</text>
-<g class="fb"><rect x="48" y="344" width="904" height="50" rx="9" fill="#2ee6a614" stroke="{OK}"/>
-<g transform="translate(60 350)">{mon(OK, 4, 0, 0)}</g>
-<text x="112" y="364" class="t" font-size="13" fill="{OK}">✓ CAUGHT IT</text>
-<text x="112" y="384" class="t" font-size="12" fill="{TEXT}">True in the real world, but NOT in the context. Faithfulness checks support, not truth.</text></g>
-<text x="830" y="300" class="t pts" font-size="18" fill="{GOLD}" filter="url(#glow)">+237</text>
-<text x="704" y="46" class="t combo" font-size="14" fill="{GOLD}" text-anchor="end">x2</text>
-<text x="{W / 2}" y="{H - 8}" class="t blink" font-size="11" fill="{BLUE}" text-anchor="middle">▶ CLICK TO PLAY · 6 LEVELS · LEARN EVALS BY DOING</text>
-<rect width="{W}" height="{H}" rx="16" fill="url(#scan)"/>
-</svg>'''
-    write('eval-ops.svg', svg)
-
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     if sys.argv[1:] == ['card']:
         player_card()
     else:
-        player_card(); eval_arena(); eval_ops_preview()
+        player_card(); eval_arena()
