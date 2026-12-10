@@ -330,12 +330,29 @@ function drawCharFrame(ctx, id, dir, dx, dy, scale, cropH = 64) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(ATLAS, DIR_COL[dir] * 64, c.atlasRow * 64, 64, cropH, dx, dy, 64 * scale, cropH * scale);
 }
-// a person at feet position (x, y). The pack has one frame per direction, so walking = a small bob.
+// a person at feet position (x, y). The pack has one frame per direction, so the walk is made from the same pixels:
+// the legs (rows LEG_Y..63) are cut at the centre and moved in turn. step: 0 idle · 1 left leg · 2 pass · 3 right leg · 4 pass
+const LEG_Y = 46;
+function drawPart(id, dir, sx, sy, sw, sh, dx, dy) {
+  if (!ATLAS.complete || !ATLAS.naturalWidth) return;
+  const c = CHAR_BY_ID[id] || CHAR_BY_ID.amisha;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(ATLAS, DIR_COL[dir] * 64 + sx, c.atlasRow * 64 + sy, sw, sh, Math.round(dx), Math.round(dy), sw * CS, sh * CS);
+}
 function person(x, y, dir, step, id, seated) {
   g.fillStyle = '#0008'; g.beginPath(); g.ellipse(x, y - 2, 20, 6, 0, 0, 7); g.fill();
-  const bob = step === 1 ? -3 : 0;
-  if (seated) drawCharFrame(g, id, dir, x - 32 * CS, y - 60 * CS + 14, CS, 46);     // sitting: legs hidden by the chair/desk
-  else drawCharFrame(g, id, dir, x - 32 * CS, y - 60 * CS + bob, CS);
+  const ox = x - 32 * CS, oy = y - 60 * CS;
+  if (seated) return drawCharFrame(g, id, dir, ox, oy + 14, CS, 46);               // sitting: legs hidden by the chair/desk
+  if (!step) return drawCharFrame(g, id, dir, ox, oy, CS);
+  const lift = step === 1 ? 1 : step === 3 ? -1 : 0, legH = 64 - LEG_Y, ly = oy + LEG_Y * CS;
+  if (dir === 'down' || dir === 'up') {                                              // facing us / away: one leg lifts
+    drawPart(id, dir, 0, LEG_Y, 32, legH, ox, ly - (lift === 1 ? 2 * CS : 0));
+    drawPart(id, dir, 32, LEG_Y, 32, legH, ox + 32 * CS, ly - (lift === -1 ? 2 * CS : 0));
+  } else {                                                                           // side view: legs swing apart
+    drawPart(id, dir, 0, LEG_Y, 32, legH, ox - 2 * CS * lift, ly);
+    drawPart(id, dir, 32, LEG_Y, 32, legH, ox + 32 * CS + 2 * CS * lift, ly);
+  }
+  drawPart(id, dir, 0, 0, 64, LEG_Y, ox, oy - (lift ? CS : 0));                     // upper body, bobbing with each step
 }
 let CHAR = (() => { try { const c = localStorage.getItem('evalops-char'); return charOk(c) ? c : 'amisha'; } catch { return 'amisha'; } })();
 // ───── office art: everything on a 3px grid with outlines, highlights and shadows (same style as the sprites)
@@ -569,7 +586,7 @@ function updateNPC(n, dt) {
   }
   n.pose = 'walk'; n.x += dx / d * sp; n.y += dy / d * sp;
   n.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-  n.step = 1 + Math.floor(T * 7) % 2;
+  n.step = 1 + Math.floor(T * 9) % 4;
 }
 
 let T = 0;
@@ -581,7 +598,7 @@ function drawOffice(dt) {
     if (keys.has('ArrowLeft')) { dx -= sp; P.dir = 'left'; } if (keys.has('ArrowRight')) { dx += sp; P.dir = 'right'; }
     if (keys.has('ArrowUp')) { dy -= sp; P.dir = 'up'; } if (keys.has('ArrowDown')) { dy += sp; P.dir = 'down'; }
     if (dx && !blocked(P.x + dx, P.y)) P.x += dx; if (dy && !blocked(P.x, P.y + dy)) P.y += dy;
-    P.step = (dx || dy) ? 1 + Math.floor(T * 8) % 2 : 0;
+    P.step = (dx || dy) ? 1 + Math.floor(T * 10) % 4 : 0;
   }
   NPCS.forEach(n => updateNPC(n, dt));
   camX = Math.max(0, Math.min(WW - W, Math.round(P.x - W / 2))); camY = Math.max(0, Math.min(WH - H, Math.round(P.y - H / 2 - 30)));
@@ -943,7 +960,7 @@ const myDesk = () => MP.status === 'online' && MP.desk >= 0 ? MP.desk : 0;
 function myState() { return { k: MP.status === 'online' ? MP.desk : -1, x: Math.round(P.x), y: Math.round(P.y), d: P.dir, s: P.step, n: PLAYER_NAME || 'Engineer', c: CHAR, t: S.sitting ? 1 : 0, m: P.mug ? 1 : 0 }; }
 function validState(d) {
   return d && typeof d === 'object' && Number.isFinite(d.x) && Number.isFinite(d.y) && d.x >= 0 && d.x <= WW && d.y >= 0 && d.y <= WH &&
-    DIRS.includes(d.d) && [0, 1, 2].includes(d.s) && typeof d.n === 'string' && (d.c === undefined || charOk(d.c)) && [0, 1, undefined].includes(d.m) && Number.isInteger(d.k) && d.k >= -1 && d.k < ROOM_CAP;
+    DIRS.includes(d.d) && [0, 1, 2, 3, 4].includes(d.s) && typeof d.n === 'string' && (d.c === undefined || charOk(d.c)) && [0, 1, undefined].includes(d.m) && Number.isInteger(d.k) && d.k >= -1 && d.k < ROOM_CAP;
 }
 function chatLog(who, msg, col) { MP.log.push({ who, msg, col, t: 12 }); if (MP.log.length > 6) MP.log.shift(); }
 async function startMultiplayer() {
@@ -1014,7 +1031,7 @@ function remotePeople() {
   return [...MP.peers.values()].map(p => [p.sit && DESKS[p.k] ? DESKS[p.k].seat.y : p.y, () => {
     const seat = p.sit && DESKS[p.k] ? DESKS[p.k].seat : null;
     if (seat) { person(seat.x, seat.y, 'up', 0, p.c, true); return; }              // working at their own desk
-    person(p.x, p.y, p.dir, p.step, p.c, false); if (p.m) heldMug(p.x, p.y, p.dir);
+    person(p.x, p.y, p.dir, p.step ? 1 + Math.floor(T * 10) % 4 : 0, p.c, false); if (p.m) heldMug(p.x, p.y, p.dir);
     const top = p.y - 94; g.font = "7px 'Press Start 2P'"; const label = (p.sit ? '💻 ' : '') + p.name, w = g.measureText(label).width + 10;
     g.fillStyle = '#050b18cc'; g.fillRect(p.x - w / 2, top - 9, w, 13); g.fillStyle = '#ffc400'; g.textAlign = 'center'; g.fillText(label, p.x, top);
     if (p.msgT > 0) chatBubble(p.x, top - 10, p.msg);
