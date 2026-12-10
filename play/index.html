@@ -235,7 +235,7 @@ const SOLIDS = [[0, 0, 1440, 96], [216, 96, 9, 164], [21, 105, 66, 126], [99, 10
   [507, 417, 174, 63], [705, 417, 174, 63], [507, 585, 174, 63], [705, 585, 174, 63], [897, 417, 45, 48],     // team pod + plant
   [999, 96, 9, 204], [999, 381, 441, 9], [1077, 183, 246, 66], [1401, 111, 42, 48],                         // meeting room
   [66, 627, 180, 51], [297, 615, 54, 90], [117, 783, 96, 54], [21, 813, 42, 48],                             // lounge
-  [1032, 597, 261, 48], [1317, 573, 60, 102], [1317, 717, 36, 72], [1152, 747, 126, 36], [1395, 813, 42, 48], [597, 783, 48, 84]];   // last: wardrobe locker   // kitchen
+  [1032, 597, 261, 48], [1317, 573, 60, 102], [1317, 717, 36, 72], [1152, 747, 126, 36], [1395, 813, 42, 48], [597, 783, 48, 84], [867, 783, 156, 63]];   // locker, HR desk   // last: wardrobe locker   // kitchen
 const SPOTS = {
   desk: { x: 594, y: 525, label: 'E · Sit down & log in' },
   coffee: { x: 1107, y: 690, label: 'E · Coffee' },
@@ -267,7 +267,7 @@ document.querySelectorAll('#pad button').forEach(b => {
 const blocked = (x, y) => x < 14 || x > WW - 14 || y > WH - 8 || SOLIDS.some(([a, b, w, h]) => x + 11 > a && x - 11 < a + w && y > b && y - 10 < b + h);
 function allSpots() {
   const list = Object.entries(SPOTS).map(([id, s]) => ({ id, ...s }));
-  for (const n of NPCS) list.push({ id: 'npc', npc: n, x: n.x, y: n.y + (n.pose === 'sit' ? 40 : 34), label: 'E · Talk to ' + n.name });
+  for (const n of NPCS) list.push({ id: 'npc', npc: n, x: n.x, y: n.y + (n.talkDy || (n.pose === 'sit' ? 40 : 34)), label: 'E · Talk to ' + n.name });
   return list;
 }
 function nearSpot() { let best = null, bd = 48; for (const s of allSpots()) { const d = Math.hypot(P.x - s.x, P.y - s.y); if (d < bd) { bd = d; best = s; } } return best; }
@@ -357,6 +357,27 @@ AMMY_LEGS.up = AMMY_LEGS.down;
 // wavy strands: diagonal highlight lines instead of random specks (back view, and the hair falling at the sides)
 AMMY_SPR.up = AMMY_SPR.up.map((row, r) => r < 5 || r > 16 ? row : [...row].map((ch, c) => (ch === 'H' || ch === 'h') ? ((c + Math.floor(r / 2)) % 4 === 0 ? 'h' : 'H') : ch).join(''));
 for (const d of ['down', 'side']) AMMY_SPR[d] = AMMY_SPR[d].map((row, r) => r < 5 ? row : row.replace(/h/g, 'H').replace(/H/g, (m, c) => (c + Math.floor(r / 2)) % 4 === 0 ? 'h' : 'H'));
+const setCh = (row, c, ch) => row.slice(0, c) + ch + row.slice(c + 1);
+AMMY_SPR.down[6] = setCh(setCh(AMMY_SPR.down[6], 5, 'K'), 9, 'K');                 // eyelashes
+AMMY_SPR.down[9] = setCh(setCh(AMMY_SPR.down[9], 5, 'b'), 10, 'b');                // blush
+AMMY_SPR.side[6] = setCh(AMMY_SPR.side[6], 11, 'K'); AMMY_SPR.side[9] = setCh(AMMY_SPR.side[9], 12, 'b');
+// male template (16×28 with the same legs): short hair, broader shoulders
+const MALE_SPR = {
+  down: ["......KKKK......", "....KKHHHHKK....", "...KHHhHHHHHK...", "..KHHHHHHhHHHK..", "..KHHHHHHHHHHK..", "..KHSSSSSSSSHK..", "..KSSSSSSSSSSK..", "..KSSEWSSEWSSK..",
+    ".KSSSSSSSSSSSSK.", "..KSSSSSSSSSSK..", "..KSSSSMMSSSSK..", "...KSSSSSSSSK...", "....KKSSSSKK....", "..KKPPPSSPPPKK..", ".KPPPPPPPPPPPPK.", ".KPPpPPPPPPpPPK.",
+    ".KPPpPPPPPPpPPK.", ".KSKpPPPPPPpKSK.", "..K.KPPPPPPK.K..", "....KJJJJJJK....", "....KJJjjJJK...."],
+  up: ["......KKKK......", "....KKHHHHKK....", "...KHHhHHHHHK...", "..KHHHHHHhHHHK..", "..KHHHHHHHHHHK..", "..KHHHHHHHHHHK..", "..KHHHHhHHHHHK..", "..KHHHHHHHHHHK..",
+    ".KSHHHHHHHHHHSK.", "..KHHHhHHHHHHK..", "..KKHHHHHHHHKK..", "...KSSSSSSSSK...", "....KKSSSSKK....", "..KKPPPPPPPPKK..", ".KPPPPPPPPPPPPK.", ".KPPpPPPPPPpPPK.",
+    ".KPPpPPPPPPpPPK.", ".KSKpPPPPPPpKSK.", "..K.KPPPPPPK.K..", "....KJJJJJJK....", "....KJJjjJJK...."],
+  side: [".....KKKKK......", "....KHHHHHKK....", "...KHHhHHHHHK...", "..KHHHHHHHHhHK..", "..KHHHHHHHHHHK..", "..KHHHHHSSSSSK..", "..KHHHHSSSSSSK..", "..KHHHSSSSSEWK..",
+    "..KHSSSSSSSSSSK.", "..KHSSSSSSSSSK..", "...KSSSSSSSMSK..", "...KSSSSSSSSK...", "....KKSSSSKK....", "....KPPPPPPPK...", "...KPPPPPPPPPK..", "...KPpPPPPPPPK..",
+    "...KPpPPPPPPPK..", "...KPPPPPSSK....", "....KPPPPPPK....", ".....KJJJJJK....", ".....KJJjJJK...."],
+};
+const bob = (r, d) => { r = r.slice(); for (let i = 12; i <= 17; i++) r[i] = MALE_SPR[d][i]; return r; };    // hair ends at the chin
+const glasses = (r, d) => { r = r.slice(); if (d === 'down') r[7] = '..KSKEWKKEWKSK..'; if (d === 'side') r[7] = '..KHHHSSSKEWKK..'; return r; };
+function makePerson(name, body, pal, mod) {
+  return { name, sprites: body === 'male' ? MALE_SPR : AMMY_SPR, legs: AMMY_LEGS, mod, K: '#02040a', W: '#ffffff', b: '#e8907e', ...pal };
+}
 const OUTFITS = {
   hoodie: { label: 'Blue hoodie + jeans', P: '#1a9bff', p: '#0f6fc0', J: '#3b5b9a', j: '#2c4577', B: '#f4f8fd' },
   suit: { label: 'Black suit', P: '#1b1b24', p: '#33334a', T: '#f4f8fd', J: '#1b1b24', j: '#2b2b38', B: '#0b0b0f',
@@ -369,11 +390,10 @@ const OUTFITS = {
 };
 function makeAmmy(o) {
   const f = OUTFITS[o] || OUTFITS.hoodie;
-  return { name: 'ammy-' + o, outfit: o, sprites: AMMY_SPR, legs: AMMY_LEGS, mod: f.mod, K: '#02040a', H: '#2a2640', h: '#5a527e', S: '#d9a070', E: '#4a2a12', W: '#ffffff', M: '#b5485a', ...f };
+  return { name: 'ammy-' + o, outfit: o, sprites: AMMY_SPR, legs: AMMY_LEGS, mod: f.mod, K: '#02040a', H: '#2a2640', h: '#5a527e', S: '#d9a070', E: '#4a2a12', W: '#ffffff', b: '#e8907e', M: '#b5485a', ...f };
 }
 let AMMY = makeAmmy('hoodie');
-const PRIYA = { name: 'priya', K: '#02040a', H: '#3a2414', h: '#6b4426', S: '#c98d65', V: '#c98d65', W: '#02040a', M: '#8c3a3a', G: '#3a2414', g: '#3a2414',
-  P: '#ffc400', p: '#c99a00', J: '#2a2a3a', j: '#3a3a52', B: '#1b2a4a' };
+const PRIYA = makePerson('priya', 'female', { H: '#3a2414', h: '#6b4426', S: '#c98d65', E: '#2a1a10', M: '#9c3a4a', P: '#ffc400', p: '#c99a00', J: '#2a2a3a', j: '#3a3a52', B: '#1b2a4a' }, bob);
 // ───── office art: everything on a 3px grid with outlines, highlights and shadows (same style as the sprites)
 const U = 3, OUT = '#02040a';
 const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x * U), Math.round(y * U), Math.round(w * U), Math.round(h * U)); };
@@ -547,12 +567,10 @@ function glassWalls() {
 }
 
 // ───── your friends at Nimbus Cloud
-const DEEPSEEK = { name: 'deepseek', K: '#02040a', H: '#141414', h: '#3a3a3a', S: '#d9a37e', V: '#0b0f1a', W: '#7fd4ff', M: '#8c3a3a', G: '#2b2b3a', g: '#2ee6a6',
-  P: '#2ee6a6', p: '#1aa37a', J: '#1b2a4a', j: '#2c3f66', B: '#0b0f1a' };
-const SHAH = { name: 'shah', K: '#02040a', H: '#2a1a10', h: '#4a3020', S: '#b97a55', V: '#b97a55', W: '#02040a', M: '#7a2e2e', G: '#2a1a10', g: '#2a1a10',
-  P: '#ff2e4c', p: '#c41f3a', J: '#2a2a3a', j: '#3a3a52', B: '#e8f4ff' };
-const SAM = { name: 'sam', K: '#02040a', H: '#d9b45a', h: '#f0d58a', S: '#f2c4a0', V: '#f2c4a0', W: '#02040a', M: '#c2185b', G: '#d9b45a', g: '#d9b45a',
-  P: '#c7d6e8', p: '#9aa9bf', J: '#16305e', j: '#22407a', B: '#ff2e4c' };
+const DEEPSEEK = makePerson('deepseek', 'male', { H: '#141414', h: '#3a3a3a', S: '#c68a5e', E: '#0b0f1a', W: '#7fd4ff', M: '#7a3a2a', P: '#2ee6a6', p: '#1aa37a', J: '#1b2a4a', j: '#2c3f66', B: '#0b0f1a' }, glasses);
+const SAM = makePerson('sam', 'male', { H: '#d9b45a', h: '#f0d58a', S: '#f2c4a0', E: '#2a6fb0', M: '#b5485a', P: '#c7d6e8', p: '#9aa9bf', J: '#16305e', j: '#22407a', B: '#f4f8fd' });
+const SHAH = makePerson('shah', 'female', { H: '#2a1a10', h: '#5a3a24', S: '#b97a55', E: '#2a1a10', M: '#a0404a', P: '#ff2e4c', p: '#c41f3a', J: '#1b1b24', j: '#2b2b38', B: '#0b0b0f' });
+const HR = makePerson('hr', 'female', { H: '#8c3a1e', h: '#b8562e', S: '#e8b48f', E: '#3a2414', M: '#b5485a', P: '#b388ff', p: '#8a63d2', J: '#2a2a3a', j: '#3a3a52', B: '#3a2414' }, bob);
 const NPCS = [
   { id: 'priya', name: 'Priya', role: 'Eng Manager', pal: PRIYA, x: 438, y: 222, pose: 'stand', dir: 'down', li: 0 },
   { id: 'deepseek', name: 'Deepseek', role: 'ML Engineer', pal: DEEPSEEK, pose: 'sit', dir: 'up', li: 0,
@@ -560,6 +578,9 @@ const NPCS = [
       'Chunk size 1024 = the answer gets "lost in the middle". Ask me how I know.', 'Arcade rematch after the release? I\'m still the high score. 😎'],
     route: [{ x: 792, y: 519, pose: 'sit', wait: 24 }, { x: 792, y: 560 }, { x: 480, y: 560 }, { x: 480, y: 750 }, { x: 324, y: 750, pose: 'stand', face: 'up', wait: 12 },
       { x: 480, y: 750 }, { x: 480, y: 560 }, { x: 792, y: 560 }] },
+  { id: 'hr', name: 'Maya', role: 'HR', pal: HR, x: 945, y: 786, pose: 'sit', dir: 'down', li: 0, talkDy: 84,
+    lines: ['Welcome to the team! Onboarding checklist: laptop ✓, badge ✓, 30-day eval plan on the whiteboard ✓.', 'Reminder: take breaks. Tired engineers write flaky evals.',
+      'Performance reviews here are simple: bring numbers, not vibes.', 'My door is always open. Well, there is no door. It\'s open-plan.'] },
   { id: 'shah', name: 'Shah', role: 'Data Scientist', pal: SHAH, x: 594, y: 687, pose: 'sit', dir: 'up', li: 0,
     lines: ['Golden set first, metrics later. Garbage references = garbage metrics.', 'Watch p95, not the average. Users feel the slow tail.',
       'Our LLM judge loves long answers. Verbosity bias is real, so check it against human labels.', 'Changed the prompt? Re-run the evals. No exceptions.'] },
@@ -618,9 +639,10 @@ function drawOffice(dt) {
   // people, back to front
   const people = NPCS.map(n => [n.y, () => person(n.x, n.y, n.dir, n.pose === 'walk' ? n.step : 0, n.pal, n.pose === 'sit')]);
   people.push([P.y, () => person(P.x, P.y, P.dir, P.step, AMMY, false)]);
+  people.push([787, () => { deskArt(290, 262, 50, 'HR'); keyboardArt(305, 263); mugArt(326, 262, '#b388ff'); }]);   // reception desk, in front of Maya
   people.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
   // name tags for people near you
-  for (const n of NPCS) if (Math.hypot(n.x - P.x, n.y - P.y) < 200) { const top = n.y - (n.pose === 'sit' ? 66 : 84); g.font = "7px 'Press Start 2P'"; const w = g.measureText(n.name).width + 10;
+  for (const n of NPCS) if (Math.hypot(n.x - P.x, n.y - P.y) < 200) { const top = n.y - (n.pose === 'sit' ? 66 : 94); g.font = "7px 'Press Start 2P'"; const w = g.measureText(n.name).width + 10;
     g.fillStyle = '#050b18cc'; g.fillRect(n.x - w / 2, top - 9, w, 13); g.fillStyle = n.pal.P; g.textAlign = 'center'; g.fillText(n.name, n.x, top); }
   // where to go first
   if (S.mission === 0) { const a = Math.sin(T * 5) * 4; g.fillStyle = '#ffc400'; g.beginPath(); g.moveTo(594, 352 + a); g.lineTo(582, 334 + a); g.lineTo(606, 334 + a); g.fill(); }
