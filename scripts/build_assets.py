@@ -81,7 +81,10 @@ def player_card():
 <rect x="640" y="{y - 13}" width="{full}" height="16" rx="3" fill="#0d1d3d" stroke="{LINE}"/>
 <rect x="640" y="{y - 13}" width="{full * v / 100:.0f}" height="16" rx="3" fill="{col}" filter="url(#glow)" class="bar" style="animation-delay:{.3 + i * .2}s"/>
 <text x="975" y="{y}" class="t s" text-anchor="end" fill="#fff">{shown}</text>''')
-    av = pixels(AMMY, AMMY_PAL, 6.5, 200 - 8 * 6.5, 195 - 14 * 6.5)
+    # the player's own sprite from the character pack (play/chars), embedded as-is and scaled with nearest-neighbor
+    import base64
+    png = base64.b64encode(open(os.path.join(OUT, 'amisha.png'), 'rb').read()).decode()
+    av = f'<image href="data:image/png;base64,{png}" x="{200 - 96}" y="{195 - 118}" width="192" height="192" style="image-rendering:pixelated;image-rendering:crisp-edges"/>'
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Player card: Amisha Sharma, AI Engineer at Capgemini, Bellevue">
 <defs>{GLOW}{SCAN}
 <radialGradient id="halo"><stop offset="0" stop-color="#0b2a55"/><stop offset="1" stop-color="{BG}"/></radialGradient>

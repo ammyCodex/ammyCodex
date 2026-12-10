@@ -91,6 +91,17 @@
   .note2 p { margin: 5px 0; font-size: 15px; } .note2 code { font: 12px 'JetBrains Mono'; background: #ffffff99; padding: 1px 4px; border-radius: 3px; } .note2 .dw { color: #c41f3a; }
   .wb .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .wb h4 { font: 18px 'Permanent Marker'; color: #00b4ff; margin: 8px 0; }
   .marker li { font-size: 19px; margin: 6px 0; } .marker.big li { font-size: 21px; margin: 10px 0; } .wb .hand { font-size: 17px; color: #3a4660; }
+  .charsel { max-width: 860px !important; }
+  .cs-wrap { display: grid; grid-template-columns: 1fr 190px; gap: 16px; align-items: start; }
+  .cs-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; max-height: 360px; overflow: auto; padding: 2px; }
+  .cs-tile { background: var(--panel2); border: 2px solid var(--line); border-radius: 10px; padding: 4px 2px 6px; cursor: pointer; color: var(--text); font: 10px 'JetBrains Mono'; }
+  .cs-tile canvas { display: block; width: 64px; height: 64px; margin: 0 auto; image-rendering: pixelated; }
+  .cs-tile:hover { border-color: #00b4ff88; } .cs-tile.on { border-color: var(--gold); box-shadow: 0 0 12px #ffc40066; background: #ffc40014; }
+  .cs-side { display: grid; gap: 8px; justify-items: center; text-align: center; }
+  .cs-side canvas { width: 128px; height: 128px; image-rendering: pixelated; background: radial-gradient(circle, #0b2a55, transparent 70%); border-radius: 50%; }
+  .cs-side input { font: 14px 'JetBrains Mono'; padding: 8px 10px; border-radius: 8px; border: 2px solid var(--blue); background: var(--panel2); color: #fff; width: 170px; }
+  .cs-side small { color: var(--muted); }
+  @media (max-width: 700px) { .cs-wrap { grid-template-columns: 1fr; } .cs-grid { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
 <body>
@@ -111,8 +122,8 @@
   <div class="pad" id="pad">
     <button data-k="ArrowLeft">◀</button><button data-k="ArrowUp">▲</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button><button data-k="KeyE">E</button>
   </div>
-  <p class="help">Move: <b>WASD / arrows</b> · Interact: <b>E</b> · Outfit: <b>O</b> · At the desk, click the app icons. Everything you compute here is how real teams evaluate RAG / LLM apps.<br>
-    <b>Multiplayer:</b> everyone in the same room shares the office live · <a href="#" id="newroom">create a private room</a> and send the link to friends · <a href="#" id="chname">change name</a> · made by <a href="https://github.com/ammyCodex">Amisha Sharma (ammyCodex)</a></p>
+  <p class="help">Move: <b>WASD / arrows</b> · Interact: <b>E</b> · Character: <b>C</b> · At the desk, click the app icons. Everything you compute here is how real teams evaluate RAG / LLM apps.<br>
+    <b>Multiplayer:</b> everyone in the same room shares the office live · <a href="#" id="newroom">create a private room</a> and send the link to friends · <a href="#" id="chname">change character / name</a> · made by <a href="https://github.com/ammyCodex">Amisha Sharma (ammyCodex)</a></p>
 </main>
 <script>
 'use strict';
@@ -251,7 +262,7 @@ const SPOTS = {
   meeting: { x: 1200, y: 300, label: 'E · Dashboard TV' },
   rack: { x: 110, y: 262, label: 'E · Listen to the servers' },
   snacks: { x: 1215, y: 805, label: 'E · Snacks' },
-  locker: { x: 672, y: 838, label: 'E · Change outfit' },
+  locker: { x: 672, y: 838, label: 'E · Change character' },
   nap1: { x: 1074, y: 478, label: 'E · Power nap 😴' },
   nap2: { x: 1209, y: 478, label: 'E · Power nap 😴' },
 };
@@ -263,8 +274,7 @@ addEventListener('keydown', e => {
   if (!S.sitting && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(k)) e.preventDefault();
   const free = !S.sitting && !S.board && !S.typing;
   if (k === 'KeyE' && free) interact();
-  if (k === 'KeyO' && free) cycleOutfit();
-  if (k === 'KeyH' && free) cycleHair();
+  if (k === 'KeyC' && free) askName(false);
   if ((k === 'Enter' || k === 'NumpadEnter') && free) { e.preventDefault(); keys.clear(); return openChat(); }
   if (k === 'Escape' && S.sitting) standUp();
   keys.add(k);
@@ -287,7 +297,7 @@ function interact() {
   const s = nearSpot(); if (!s) return;
   if (s.id === 'desk') return sitDown();
   if (s.id === 'board') return openBoard();
-  if (s.id === 'locker') return cycleOutfit();
+  if (s.id === 'locker') return askName(false);
   if (s.id === 'nap1' || s.id === 'nap2') return powerNap();
   if (s.id === 'npc') {
     const n = s.npc;
@@ -306,105 +316,28 @@ function interact() {
   };
   const [who, text] = T_[s.id](); bubble = { who, text, t: 5 };
 }
-// ───── character sprites: 16×24 pixel art, drawn 3× (front / back / side + walk frames)
-// K outline · H/h hair · S skin · V visor · W visor shine · M mouth · G/g headset + LED · P/p hoodie · J/j jeans · B shoes
-const BODY_LOW = ["...KPPPPPPPPK...", "..KPPPPPPPPPPK..", ".KPPpPPggPPpPPK.", ".KPPpPPPPPPpPPK.", ".KSKpPPPPPPpKSK.", "..K.KPPPPPPK.K..", "....KJJJJJJK....", "....KJJjjJJK...."];
-const SPRITES = {
-  down: ["......KKKK......", "....KKHHHHKK....", "...KHHhhHHHHK...", "..KHHhHHHHHHHK..", "..KHHHHHHHHHHK..", "..KHSSSSSSSSHK..", ".GKSVVVVVVVVSKG.", ".GKSVWVVVVWVSKG.",
-    ".gKSSSSSSSSSSKg.", "..KSSSSMMSSSSK..", "...KKSSSSSSKK...", "....KKKSSKKK....", ...BODY_LOW],
-  up: ["......KKKK......", "....KKHHHHKK....", "...KHHHHHHHHK...", "..KHHHhHHHHHHK..", "..KHHHHHHHHHHK..", "..KHHHHHHHHHHK..", ".GKHHHHHHHHHHKG.", ".GKHHHHHHHHHHKG.",
-    ".gKHHHHHHHHHHKg.", "..KKHHHHHHHHKK..", "...KKKHHHHKKK...", "....KKKHHKKK....", "...KPPPHHPPPK...", "..KPPPPHHPPPPK..", ".KPPpPPKKPPpPPK.", ...BODY_LOW.slice(3)],
-  side: [".....KKKKK......", "....KHHHHHKK....", "...KHHHhhHHHK...", "..KHHHHHhHHHHK..", ".KHHHHHHHHHHHK..", ".KHHHHHSSSSSHK..", ".KHHHGSSVVVVSK..", "KHHKGgSSVWVVSK..",
-    "KHHKGGSSSSSSSK..", "KHHHKSSSSSMSK...", ".KHHKKSSSSSK....", ".KHK..KSSKK.....", "..K..KPPPPPPK...", "....KPPPPPPPK...", "....KPpPPPPPPK..", "....KPpPPPPPPK..",
-    "....KPpPPSSK....", ".....KPPPPPK....", ".....KJJJJJK....", ".....KJJjJJK...."],
-};
-const LEGS = {
-  down: [["....KJJKKJJK....", "....KJJKKJJK....", "...KBBBKKBBBK...", "...KKKK..KKKK..."],
-         ["....KJJKKJJK....", "....KJJKKJJK....", "....KBBKKJJK....", "....KKK.KBBBK..."],
-         ["....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKBBK....", "...KBBBK.KKK...."]],
-  side: [[".....KJJKJJK....", ".....KJJKJJK....", ".....KBBKBBBK...", ".....KKKKKKKK..."],
-         ["....KJJK.KJJK...", "...KJJK...KJJK..", "..KBBBK...KBBBK.", "..KKKKK...KKKKK."],
-         [".....KJJKJJK....", ".....KJJKJJK....", ".....KBBKBBBK...", ".....KKKKKKKK..."]],
-};
-LEGS.up = LEGS.down;
-const spriteCache = {};
-function personSprite(pal, dir, step, seated) {
-  const key = pal.name + dir + step + seated;
-  if (spriteCache[key]) return spriteCache[key];
-  const d4 = dir === 'left' || dir === 'right' ? 'side' : dir, SPR = pal.sprites || SPRITES, LG = pal.legs || LEGS;
-  let rows = seated ? SPR[d4].slice(0, 18) : [...SPR[d4], ...LG[d4][step]];
-  if (pal.mod) rows = pal.mod(rows, d4);                                          // outfit-specific rows (collar, skirt, tights)
-  const c = document.createElement('canvas'); c.width = 16; c.height = rows.length; const x = c.getContext('2d');
-  rows.forEach((r, y) => [...r].forEach((ch, i) => { const col = pal[ch]; if (col) { x.fillStyle = col; x.fillRect(dir === 'left' ? 15 - i : i, y, 1, 1); } }));
-  return spriteCache[key] = c;
+// ───── characters: the original PNG atlas (chars/office-characters.png), drawn as-is with nearest-neighbor scaling
+// 64×64 cells · columns down/left/right/up · one row per character · anchor (32,60). CHARS mirrors chars/characters.json.
+const CHARS = [{"id": "amisha", "name": "Amisha", "role": "AI Engineer", "hair": "Long black wavy hair", "outfit": "Blue hoodie and jeans", "atlasRow": 0}, {"id": "shah", "name": "Shah", "role": "NPC", "hair": "Brown swept hair", "outfit": "Navy sweater and jeans", "atlasRow": 1}, {"id": "deepseek", "name": "DeepSeek", "role": "NPC", "hair": "Black swept hair", "outfit": "Teal sweater and jeans", "atlasRow": 2}, {"id": "sam", "name": "Sam", "role": "NPC", "hair": "Blonde short hair", "outfit": "White shirt and navy trousers", "atlasRow": 3}, {"id": "maya", "name": "Maya", "role": "HR", "hair": "Copper bob", "outfit": "Lavender blouse and black trousers", "atlasRow": 4}, {"id": "priya", "name": "Priya", "role": "Manager", "hair": "Brown low bun", "outfit": "Black business suit", "atlasRow": 5}, {"id": "avatar-01", "name": "Ruby", "role": "Player", "hair": "Platinum blonde bob", "outfit": "Red sweater and skirt", "atlasRow": 6}, {"id": "avatar-02", "name": "Kai", "role": "Player", "hair": "Short black curls", "outfit": "Cream shirt and olive trousers", "atlasRow": 7}, {"id": "avatar-03", "name": "Blush", "role": "Player", "hair": "Pink bob", "outfit": "Black tee and light jeans", "atlasRow": 8}, {"id": "avatar-04", "name": "Forest", "role": "Player", "hair": "Auburn hair and glasses", "outfit": "Green sweater and khaki trousers", "atlasRow": 9}, {"id": "avatar-05", "name": "Sunny", "role": "Player", "hair": "Black curly afro", "outfit": "Yellow cardigan and jeans", "atlasRow": 10}, {"id": "avatar-06", "name": "Silver", "role": "Player", "hair": "Silver swept hair", "outfit": "Black turtleneck and trousers", "atlasRow": 11}, {"id": "avatar-07", "name": "Sage", "role": "Player", "hair": "Long brown hair and glasses", "outfit": "White blouse and burgundy skirt", "atlasRow": 12}, {"id": "avatar-08", "name": "Violet", "role": "Player", "hair": "Dark hair and beard", "outfit": "Purple hoodie and jeans", "atlasRow": 13}, {"id": "avatar-09", "name": "Teal", "role": "Player", "hair": "Teal pixie haircut", "outfit": "Denim jacket and black trousers", "atlasRow": 14}, {"id": "avatar-10", "name": "Amber", "role": "Player", "hair": "Blond undercut", "outfit": "Orange tee and blue jeans", "atlasRow": 15}];
+const CHAR_BY_ID = Object.fromEntries(CHARS.map(c => [c.id, c]));
+const charOk = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(CHAR_BY_ID, id);
+const DIR_COL = { down: 0, left: 1, right: 2, up: 3 };
+const ATLAS = new Image(); ATLAS.src = 'chars/office-characters.png';
+const CS = 1.5;                                                                   // 64 px cell → 96 px on screen
+function drawCharFrame(ctx, id, dir, dx, dy, scale, cropH = 64) {
+  if (!ATLAS.complete || !ATLAS.naturalWidth) return;
+  const c = CHAR_BY_ID[id] || CHAR_BY_ID.amisha;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(ATLAS, DIR_COL[dir] * 64, c.atlasRow * 64, 64, cropH, dx, dy, 64 * scale, cropH * scale);
 }
-function person(x, y, dir, step, pal, seated) {
-  const spr = personSprite(pal, dir, step, seated), S3 = 3, bob = step === 1 ? -S3 : 0;
-  g.fillStyle = '#0008'; g.beginPath(); g.ellipse(x, y - 2, 20, 6, 0, 0, 7); g.fill();          // shadow
-  g.imageSmoothingEnabled = false;
-  g.drawImage(spr, Math.round(x - 8 * S3), Math.round(y - spr.height * S3 + bob), 16 * S3, spr.height * S3);
+// a person at feet position (x, y). The pack has one frame per direction, so walking = a small bob.
+function person(x, y, dir, step, id, seated) {
+  g.fillStyle = '#0008'; g.beginPath(); g.ellipse(x, y - 2, 20, 6, 0, 0, 7); g.fill();
+  const bob = step === 1 ? -3 : 0;
+  if (seated) drawCharFrame(g, id, dir, x - 32 * CS, y - 60 * CS + 14, CS, 46);     // sitting: legs hidden by the chair/desk
+  else drawCharFrame(g, id, dir, x - 32 * CS, y - 60 * CS + bob, CS);
 }
-// Ammy: long wavy black hair, brown eyes, warm skin (16×28), three outfits
-// E eye · T shirt collar · L tights
-const AMMY_SPR = {
-  down: [".....KKKKKK.....", "...KKHHHHHHKK...", "..KHHHhhHHHHHK..", ".KHHhHHHHHHhHHK.", ".KHHHHHHHHHHHHK.", "KHHHSFFSSFFSHHHK", "KHHHSKKSSKKSHHHK", "KHHHSWESSWESHHHK",
-    "KHHHSEESSEESHHHK", "KHHHSbSssSbSHHHK", "KHHHHSSQQSSHHHHK", "KHHhHKSSSSKHHHHK", "KHHHKKKSSKKKHhHK", "KHhKPPPPPPPPKHHK", "KHHKPPPPPPPPKhHK", ".KHKPPpPPpPPKHK.",
-    ".KhKPPpPPpPPKHK.", "..KSKPPPPPPKSK..", "...KPPPPPPPPK...", "....KJJJJJJK....", "....KJJjjJJK...."],
-  up: [".....KKKKKK.....", "...KKHHHHHHKK...", "..KHHHhhHHHHHK..", ".KHHhHHHHHHhHHK.", ".KHHHHHHHHHHHHK.", "KHHHHHhHHHHHHHHK", "KHHhHHHHHHHhHHHK", "KHHHHHHHHhHHHHHK",
-    "KHhHHHHHHHHHHhHK", "KHHHHhHHHHhHHHHK", "KHHHHHHHHHHHHHHK", "KHhHHHHHhHHHHHHK", "KHHHHHHHHHHHhHHK", "KPHHHHhHHHHHHHPK", "KPHHHHHHHHhHHHPK", ".KHHhHHHHHHHHHK.",
-    ".KHHHHHhHHHHHHK.", "..KSKHHHHHHKSK..", "...KPPPPPPPPK...", "....KJJJJJJK....", "....KJJjjJJK...."],
-  side: [".....KKKKKK.....", "....KHHHHHHKK...", "...KHHHhhHHHHK..", "..KHHHHHHHhHHHK.", ".KHHHHHHHHHHHHK.", ".KHHHHHHHSSSSHK.", "KHHHHHHHSSSFFSK.", "KHHHHHHHSSSKKSK.",
-    "KHHHHHHHSSSWESSK", "KHHHHHHHSbSEESK.", "KHHHHHHHHSSSQSK.", "KHhHHHHHKSSSSK..", "KHHHHHHHKKSSK...", "KHHHHhHKPPPPPK..", "KHHHHHHKPPPPPPK.", ".KHHhHHKPpPPPPK.",
-    ".KHHHHKPPpPPPPK.", "..KHHKPPPPSSK...", "...KKPPPPPPPK...", ".....KJJJJJK....", ".....KJJjJJK...."],
-};
-const AMMY_LEGS = {
-  down: [["....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "...KBBBKKBBBK...", "...KKKK..KKKK..."],
-         ["....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KBBKKJJK....", "....KKK.KBBBK..."],
-         ["....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKBBK....", "...KBBBK.KKK...."]],
-  side: [[".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KBBKBBBK...", ".....KKKKKKKK..."],
-         ["....KJJK.KJJK...", "....KJJK.KJJK...", "...KJJK...KJJK..", "...KJJK...KJJK..", "..KJJK.....KJJK.", "..KBBBK....KBBBK", "..KKKKK....KKKKK"],
-         [".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KBBKBBBK...", ".....KKKKKKKK..."]],
-};
-AMMY_LEGS.up = AMMY_LEGS.down;
-// wavy strands: diagonal highlight lines instead of random specks (back view, and the hair falling at the sides)
-AMMY_SPR.up = AMMY_SPR.up.map((row, r) => r < 5 || r > 16 ? row : [...row].map((ch, c) => (ch === 'H' || ch === 'h') ? ((c + Math.floor(r / 2)) % 4 === 0 ? 'h' : 'H') : ch).join(''));
-for (const d of ['down', 'side']) AMMY_SPR[d] = AMMY_SPR[d].map((row, r) => r < 5 ? row : row.replace(/h/g, 'H').replace(/H/g, (m, c) => (c + Math.floor(r / 2)) % 4 === 0 ? 'h' : 'H'));
-// male template (16×28 with the same legs): short hair, broader shoulders
-const MALE_SPR = {
-  down: ["......KKKK......", "....KKHHHHKK....", "...KHHhHHHHHK...", "..KHHHHHHhHHHK..", "..KHHHHHHHHHHK..", "..KHSSSSSSSSHK..", "..KSSSSSSSSSSK..", "..KSSEWSSEWSSK..",
-    ".KSSSSSSSSSSSSK.", "..KSSSSSSSSSSK..", "..KSSSSMMSSSSK..", "...KSSSSSSSSK...", "....KKSSSSKK....", "..KKPPPSSPPPKK..", ".KPPPPPPPPPPPPK.", ".KPPpPPPPPPpPPK.",
-    ".KPPpPPPPPPpPPK.", ".KSKpPPPPPPpKSK.", "..K.KPPPPPPK.K..", "....KJJJJJJK....", "....KJJjjJJK...."],
-  up: ["......KKKK......", "....KKHHHHKK....", "...KHHhHHHHHK...", "..KHHHHHHhHHHK..", "..KHHHHHHHHHHK..", "..KHHHHHHHHHHK..", "..KHHHHhHHHHHK..", "..KHHHHHHHHHHK..",
-    ".KSHHHHHHHHHHSK.", "..KHHHhHHHHHHK..", "..KKHHHHHHHHKK..", "...KSSSSSSSSK...", "....KKSSSSKK....", "..KKPPPPPPPPKK..", ".KPPPPPPPPPPPPK.", ".KPPpPPPPPPpPPK.",
-    ".KPPpPPPPPPpPPK.", ".KSKpPPPPPPpKSK.", "..K.KPPPPPPK.K..", "....KJJJJJJK....", "....KJJjjJJK...."],
-  side: [".....KKKKK......", "....KHHHHHKK....", "...KHHhHHHHHK...", "..KHHHHHHHHhHK..", "..KHHHHHHHHHHK..", "..KHHHHHSSSSSK..", "..KHHHHSSSSSSK..", "..KHHHSSSSSEWK..",
-    "..KHSSSSSSSSSSK.", "..KHSSSSSSSSSK..", "...KSSSSSSSMSK..", "...KSSSSSSSSK...", "....KKSSSSKK....", "....KPPPPPPPK...", "...KPPPPPPPPPK..", "...KPpPPPPPPPK..",
-    "...KPpPPPPPPPK..", "...KPPPPPSSK....", "....KPPPPPPK....", ".....KJJJJJK....", ".....KJJjJJK...."],
-};
-const bob = (r, d) => { r = r.slice(); for (let i = 12; i <= 17; i++) r[i] = MALE_SPR[d][i]; return r; };    // hair ends at the chin
-const glasses = (r, d) => { r = r.slice(); if (d === 'down') r[7] = '..KSKEWKKEWKSK..'; if (d === 'side') r[7] = '..KHHHSSSKEWKK..'; return r; };
-function makePerson(name, body, pal, mod) {
-  return { name, sprites: body === 'male' ? MALE_SPR : AMMY_SPR, legs: AMMY_LEGS, mod, K: '#02040a', W: '#ffffff', b: '#e8907e', F: '#1a1210', Q: '#c0506a', ...pal };
-}
-const OUTFITS = {
-  hoodie: { label: 'Blue hoodie + jeans', P: '#1a9bff', p: '#0f6fc0', J: '#3b5b9a', j: '#2c4577', B: '#f4f8fd' },
-  suit: { label: 'Black suit', P: '#1b1b24', p: '#33334a', T: '#f4f8fd', J: '#1b1b24', j: '#2b2b38', B: '#0b0b0f',
-    mod: (r, d) => { r = r.slice(); if (d === 'down') { r[13] = 'KHhKPPTTTTPPKHHK'; r[14] = 'KHHKPPPTTPPPKhHK'; } if (d === 'side') r[13] = 'KHHHHhHKPPPTTK..'; return r; } },
-  sweater: { label: 'Maroon sweater + skirt', P: '#8c1d2e', p: '#6b1522', J: '#16161e', j: '#2b2b38', L: '#2a2530', B: '#0b0b0f',
-    mod: (r, d) => { r = r.slice(); if (d === 'side') { r[18] = '...KJJJJJJJK....'; r[19] = '...KJJJJJJJJK...'; r[20] = '....KJjJJjJK....'; }
-      else { r[18] = '...KJJJJJJJJK...'; r[19] = '..KJJJJJJJJJJK..'; r[20] = '..KJjJJjJJjJJK..'; }
-      for (let i = 21; i < r.length - 2; i++) r[i] = r[i].replace(/J/g, 'L').replace(/j/g, 'L');                 // tights under the skirt
-      return r; } },
-};
-const HAIRS = [['#2a2640', '#5a527e', 'black'], ['#4a2a18', '#7a4a2a', 'brown'], ['#8c3a1e', '#b8562e', 'auburn'], ['#b8913f', '#e3c47a', 'blonde']];
-const ammyCache = {};
-function makeAmmy(o, hair = 0) {
-  const f = OUTFITS[o] ? OUTFITS[o] : OUTFITS.hoodie, hr = HAIRS[hair] || HAIRS[0], key = o + hair;
-  return ammyCache[key] = ammyCache[key] || { name: 'ammy-' + key, outfit: OUTFITS[o] ? o : 'hoodie', hair, sprites: AMMY_SPR, legs: AMMY_LEGS, mod: f.mod, K: '#02040a', H: hr[0], h: hr[1],
-    S: '#d9a070', E: '#4a2a12', W: '#ffffff', F: '#17131f', Q: '#d0607a', b: '#e8907e', ...f };
-}
-let AMMY = makeAmmy('hoodie');
-const PRIYA = makePerson('priya', 'female', { H: '#3a2414', h: '#6b4426', S: '#c98d65', E: '#2a1a10', M: '#9c3a4a', P: '#ffc400', p: '#c99a00', J: '#2a2a3a', j: '#3a3a52', B: '#1b2a4a' }, bob);
+let CHAR = (() => { try { const c = localStorage.getItem('evalops-char'); return charOk(c) ? c : 'amisha'; } catch { return 'amisha'; } })();
 // ───── office art: everything on a 3px grid with outlines, highlights and shadows (same style as the sprites)
 const U = 3, OUT = '#02040a';
 const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x * U), Math.round(y * U), Math.round(w * U), Math.round(h * U)); };
@@ -602,25 +535,21 @@ function glassWalls() {
   for (let y = 120; y < 300; y += 48) { g.fillStyle = '#b3e5ff55'; g.fillRect(1001, y, 5, 14); }
 }
 
-// ───── your friends at Nimbus Cloud
-const DEEPSEEK = makePerson('deepseek', 'male', { H: '#141414', h: '#3a3a3a', S: '#c68a5e', E: '#0b0f1a', W: '#7fd4ff', M: '#7a3a2a', P: '#2ee6a6', p: '#1aa37a', J: '#1b2a4a', j: '#2c3f66', B: '#0b0f1a' }, glasses);
-const SAM = makePerson('sam', 'male', { H: '#d9b45a', h: '#f0d58a', S: '#f2c4a0', E: '#2a6fb0', M: '#b5485a', P: '#c7d6e8', p: '#9aa9bf', J: '#16305e', j: '#22407a', B: '#f4f8fd' });
-const SHAH = makePerson('shah', 'female', { H: '#2a1a10', h: '#5a3a24', S: '#b97a55', E: '#2a1a10', M: '#a0404a', P: '#ff2e4c', p: '#c41f3a', J: '#1b1b24', j: '#2b2b38', B: '#0b0b0f' });
-const HR = makePerson('hr', 'female', { H: '#8c3a1e', h: '#b8562e', S: '#e8b48f', E: '#3a2414', M: '#b5485a', P: '#b388ff', p: '#8a63d2', J: '#2a2a3a', j: '#3a3a52', B: '#3a2414' }, bob);
+// ───── your friends: their sprites come from the character pack (ids in chars/characters.json)
 const NPCS = [
-  { id: 'priya', name: 'Priya', role: 'Eng Manager', pal: PRIYA, x: 438, y: 222, pose: 'stand', dir: 'down', li: 0 },
-  { id: 'deepseek', name: 'Deepseek', role: 'ML Engineer', pal: DEEPSEEK, pose: 'sit', dir: 'up', li: 0,
+  { id: 'priya', name: 'Priya', role: 'Eng Manager', pal: 'priya', col: '#ffc400', x: 438, y: 222, pose: 'stand', dir: 'down', li: 0 },
+  { id: 'deepseek', name: 'Deepseek', role: 'ML Engineer', pal: 'deepseek', col: '#2ee6a6', pose: 'sit', dir: 'up', li: 0,
     lines: ['Yo! Tip: if recall@k is low, blame the retriever, not the LLM.', 'I set temperature to 0.9 once. The bot invented a refund policy. Never again. 💀',
       'Chunk size 1024 = the answer gets "lost in the middle". Ask me how I know.', 'Arcade rematch after the release? I\'m still the high score. 😎'],
     route: [{ x: 792, y: 519, pose: 'sit', wait: 24 }, { x: 792, y: 560 }, { x: 480, y: 560 }, { x: 480, y: 750 }, { x: 324, y: 750, pose: 'stand', face: 'up', wait: 12 },
       { x: 480, y: 750 }, { x: 480, y: 560 }, { x: 792, y: 560 }] },
-  { id: 'hr', name: 'Maya', role: 'HR', pal: HR, x: 945, y: 786, pose: 'sit', dir: 'down', li: 0, talkDy: 84,
+  { id: 'hr', name: 'Maya', role: 'HR', pal: 'maya', col: '#b388ff', x: 945, y: 786, pose: 'sit', dir: 'down', li: 0, talkDy: 84,
     lines: ['Welcome to the team! Onboarding checklist: laptop ✓, badge ✓, 30-day eval plan on the whiteboard ✓.', 'Reminder: take breaks. Tired engineers write flaky evals.',
       'Performance reviews here are simple: bring numbers, not vibes.', 'My door is always open. Well, there is no door. It\'s open-plan.'] },
-  { id: 'shah', name: 'Shah', role: 'Data Scientist', pal: SHAH, x: 594, y: 687, pose: 'sit', dir: 'up', li: 0,
+  { id: 'shah', name: 'Shah', role: 'Data Scientist', pal: 'shah', col: '#7fd4ff', x: 594, y: 687, pose: 'sit', dir: 'up', li: 0,
     lines: ['Golden set first, metrics later. Garbage references = garbage metrics.', 'Watch p95, not the average. Users feel the slow tail.',
       'Our LLM judge loves long answers. Verbosity bias is real, so check it against human labels.', 'Changed the prompt? Re-run the evals. No exceptions.'] },
-  { id: 'sam', name: 'Sam', role: 'Backend Engineer', pal: SAM, pose: 'sit', dir: 'up', li: 0,
+  { id: 'sam', name: 'Sam', role: 'Backend Engineer', pal: 'sam', col: '#e8f4ff', pose: 'sit', dir: 'up', li: 0,
     lines: ['Coffee run? ☕ Evals taste better with caffeine.', 'Guardrails add ~0.3 s. A prompt injection in prod costs a LOT more.',
       'Don\'t ship on vibes. Ship on evals.', 'Re-ranker PRs look great… until you check the latency budget.'],
     route: [{ x: 792, y: 687, pose: 'sit', wait: 16 }, { x: 792, y: 735 }, { x: 1107, y: 735 }, { x: 1107, y: 700, pose: 'stand', face: 'up', wait: 7, mug: true },
@@ -685,14 +614,14 @@ function drawOffice(dt) {
   lockerArt(200, 262);
   // people, back to front
   const people = NPCS.map(n => [n.y, () => { person(n.x, n.y, n.dir, n.pose === 'walk' ? n.step : 0, n.pal, n.pose === 'sit'); if (n.mug && n.pose !== 'sit') heldMug(n.x, n.y, n.dir); }]);
-  people.push([P.y, () => { person(P.x, P.y, P.dir, P.step, AMMY, false); if (P.mug) heldMug(P.x, P.y, P.dir); }]);
+  people.push([P.y, () => { person(P.x, P.y, P.dir, P.step, CHAR, false); if (P.mug) heldMug(P.x, P.y, P.dir); }]);
   people.push([787, () => { deskArt(290, 262, 50, 'HR'); keyboardArt(305, 263); mugArt(326, 262, '#b388ff'); }]);   // reception desk, in front of Maya
   people.push(...remotePeople());
   people.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
   if (S.myMsgT > 0) { S.myMsgT -= dt; chatBubble(P.x, P.y - 104, S.myMsg); }
   // name tags for people near you
   for (const n of NPCS) if (Math.hypot(n.x - P.x, n.y - P.y) < 200) { const top = n.y - (n.pose === 'sit' ? 66 : 94); g.font = "7px 'Press Start 2P'"; const w = g.measureText(n.name).width + 10;
-    g.fillStyle = '#050b18cc'; g.fillRect(n.x - w / 2, top - 9, w, 13); g.fillStyle = n.pal.P; g.textAlign = 'center'; g.fillText(n.name, n.x, top); }
+    g.fillStyle = '#050b18cc'; g.fillRect(n.x - w / 2, top - 9, w, 13); g.fillStyle = n.col; g.textAlign = 'center'; g.fillText(n.name, n.x, top); }
   // where to go first
   if (S.mission === 0) { const d = DESKS[myDesk()], ax = (d.x + 28) * 3, ay = (d.y - 18) * 3, a = Math.sin(T * 5) * 4; g.fillStyle = '#ffc400'; g.beginPath(); g.moveTo(ax, ay + a); g.lineTo(ax - 12, ay - 18 + a); g.lineTo(ax + 12, ay - 18 + a); g.fill(); }
   g.restore();
@@ -709,7 +638,7 @@ function minimap() {
   for (const [a, b, w, h, c] of [[0, 96, 216, 234, '#0d1622'], [999, 96, 441, 294, '#18123a'], [1008, 576, 432, 324, '#13284f'], [30, 612, 348, 258, '#21164f'], [507, 417, 372, 231, '#16305e'], [1008, 390, 282, 138, '#100b22'], [0, 903, 1440, 357, '#0c1838']]) { g.fillStyle = c; g.fillRect(x0 + a * k, y0 + b * k, w * k, h * k); }
   g.fillStyle = '#0a1630'; g.fillRect(x0, y0, mw, 96 * k);
   { const d = DESKS[myDesk()].seat; g.fillStyle = '#ffc400'; g.fillRect(x0 + d.x * k - 2, y0 + (d.y - 40) * k - 2, 4, 4); }                           // your desk
-  for (const n of NPCS) { g.fillStyle = n.pal.P; g.fillRect(x0 + n.x * k - 2, y0 + n.y * k - 2, 4, 4); }
+  for (const n of NPCS) { g.fillStyle = n.col; g.fillRect(x0 + n.x * k - 2, y0 + n.y * k - 2, 4, 4); }
   for (const p of MP.peers.values()) { g.fillStyle = '#ffc400'; g.fillRect(x0 + p.x * k - 3, y0 + p.y * k - 3, 6, 6); }
   g.fillStyle = '#ffffff'; g.fillRect(x0 + P.x * k - 3, y0 + P.y * k - 3, 6, 6); g.fillStyle = '#00b4ff'; g.fillRect(x0 + P.x * k - 2, y0 + P.y * k - 2, 4, 4);
   g.font = "6px 'Press Start 2P'"; g.fillStyle = '#7f9cc4'; g.textAlign = 'right'; g.fillText('MAP', x0 + mw, y0 + mh + 12);
@@ -733,7 +662,7 @@ function sitDown() {
 function standUp() { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { S.sitting = false; $('os').style.display = 'none'; P.y = DESKS[myDesk()].seat.y + 24; P.dir = 'down'; f.style.opacity = 0; }, 330); }
 $('stand').onclick = standUp;
 $('newroom').onclick = e => { e.preventDefault(); location.search = '?room=' + Math.random().toString(36).slice(2, 8); };
-$('chname').onclick = e => { e.preventDefault(); if (!$('namebox')) askName(); };
+$('chname').onclick = e => { e.preventDefault(); askName(false); };
 
 // ───────────────────────── EvalOS window manager
 const APPS = {
@@ -1001,12 +930,6 @@ function openBoard() {
   el.querySelectorAll('[data-day]').forEach(c => c.onchange = () => { const s = new Set(store.get('evalops-plan-done', [])); c.checked ? s.add(+c.dataset.day) : s.delete(+c.dataset.day);
     store.set('evalops-plan-done', [...s]); if (c.checked) { beep(880, .06); setTimeout(() => beep(1320, .08), 70); toast('✓ Day ' + c.dataset.day + ' done. Commit pushed? 😉'); } openBoard(); });
 }
-function cycleOutfit() {
-  const ids = Object.keys(OUTFITS), next = ids[(ids.indexOf(AMMY.outfit) + 1) % ids.length];
-  AMMY = makeAmmy(next, AMMY.hair || 0); store.set('evalops-outfit', next); beep(660, .05); setTimeout(() => beep(990, .06), 60);
-  toast('👗 Outfit: ' + OUTFITS[next].label);
-}
-AMMY = makeAmmy(store.get('evalops-outfit', 'hoodie'));
 function closeBoard() { S.board = false; const el = $('wb'); if (el) el.remove(); }
 addEventListener('keydown', e => { if (e.code === 'Escape' && S.board && $('wb')) closeBoard(); });
 
@@ -1017,10 +940,10 @@ const MP = { status: 'connecting', desk: -1, myId: null, joinedAt: 0, peers: new
 const DIRS = ['down', 'up', 'left', 'right'];
 const clean = (t, n) => String(t).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
 const myDesk = () => MP.status === 'online' && MP.desk >= 0 ? MP.desk : 0;
-function myState() { return { k: MP.status === 'online' ? MP.desk : -1, x: Math.round(P.x), y: Math.round(P.y), d: P.dir, s: P.step, n: PLAYER_NAME || 'Engineer', o: AMMY.outfit, h: AMMY.hair || 0, t: S.sitting ? 1 : 0, m: P.mug ? 1 : 0 }; }
+function myState() { return { k: MP.status === 'online' ? MP.desk : -1, x: Math.round(P.x), y: Math.round(P.y), d: P.dir, s: P.step, n: PLAYER_NAME || 'Engineer', c: CHAR, t: S.sitting ? 1 : 0, m: P.mug ? 1 : 0 }; }
 function validState(d) {
   return d && typeof d === 'object' && Number.isFinite(d.x) && Number.isFinite(d.y) && d.x >= 0 && d.x <= WW && d.y >= 0 && d.y <= WH &&
-    DIRS.includes(d.d) && [0, 1, 2].includes(d.s) && typeof d.n === 'string' && OUTFITS[d.o] && [0, 1, 2, 3].includes(d.h) && [0, 1, undefined].includes(d.m) && Number.isInteger(d.k) && d.k >= -1 && d.k < ROOM_CAP;
+    DIRS.includes(d.d) && [0, 1, 2].includes(d.s) && typeof d.n === 'string' && (d.c === undefined || charOk(d.c)) && [0, 1, undefined].includes(d.m) && Number.isInteger(d.k) && d.k >= -1 && d.k < ROOM_CAP;
 }
 function chatLog(who, msg, col) { MP.log.push({ who, msg, col, t: 12 }); if (MP.log.length > 6) MP.log.shift(); }
 async function startMultiplayer() {
@@ -1038,7 +961,7 @@ async function startMultiplayer() {
       if (!validState(d)) return;
       let p = MP.peers.get(userId);
       if (!p) { p = { x: d.x, y: d.y }; MP.peers.set(userId, p); toast('🟢 ' + clean(d.n, 14) + ' joined the office'); chatLog('●', clean(d.n, 14) + ' joined', '#2ee6a6'); }
-      Object.assign(p, { tx: d.x, ty: d.y, dir: d.d, step: d.s, name: clean(d.n, 14) || 'Engineer', o: d.o, h: d.h, sit: !!d.t, m: !!d.m, k: d.k, seen: performance.now() });
+      Object.assign(p, { tx: d.x, ty: d.y, dir: d.d, step: d.s, name: clean(d.n, 14) || 'Engineer', c: charOk(d.c) ? d.c : 'amisha', sit: !!d.t, m: !!d.m, k: d.k, seen: performance.now() });
     });
     chat.onMessage((m, { userId }) => {
       const p = MP.peers.get(userId), now = performance.now();
@@ -1090,8 +1013,8 @@ function chatBubble(x, top, msg) {
 function remotePeople() {
   return [...MP.peers.values()].map(p => [p.sit && DESKS[p.k] ? DESKS[p.k].seat.y : p.y, () => {
     const seat = p.sit && DESKS[p.k] ? DESKS[p.k].seat : null;
-    if (seat) { person(seat.x, seat.y, 'up', 0, makeAmmy(p.o, p.h), true); return; }              // working at their own desk
-    person(p.x, p.y, p.dir, p.step, makeAmmy(p.o, p.h), false); if (p.m) heldMug(p.x, p.y, p.dir);
+    if (seat) { person(seat.x, seat.y, 'up', 0, p.c, true); return; }              // working at their own desk
+    person(p.x, p.y, p.dir, p.step, p.c, false); if (p.m) heldMug(p.x, p.y, p.dir);
     const top = p.y - 94; g.font = "7px 'Press Start 2P'"; const label = (p.sit ? '💻 ' : '') + p.name, w = g.measureText(label).width + 10;
     g.fillStyle = '#050b18cc'; g.fillRect(p.x - w / 2, top - 9, w, 13); g.fillStyle = '#ffc400'; g.textAlign = 'center'; g.fillText(label, p.x, top);
     if (p.msgT > 0) chatBubble(p.x, top - 10, p.msg);
@@ -1103,7 +1026,7 @@ function mpHud() {
   const label = on ? `● ${n}/${ROOM_CAP} ONLINE · ROOM ${ROOM.toUpperCase()}` : MP.status === 'solo' ? '○ SOLO (OFFLINE)' : '◌ CONNECTING…';
   const w = g.measureText(label).width + 16; g.fillStyle = '#050b18d9'; g.fillRect(10, 10, w, 20);
   g.fillStyle = on ? '#2ee6a6' : '#7f9cc4'; g.fillText(label, 18, 24);
-  g.font = "8px 'JetBrains Mono'"; g.fillStyle = '#7f9cc4'; g.fillText('Enter = chat · O = outfit · H = hair', 12, 42);
+  g.font = "8px 'JetBrains Mono'"; g.fillStyle = '#7f9cc4'; g.fillText('Enter = chat · C = character', 12, 42);
   // recent chat
   MP.log.forEach((l, i) => { const y = H - 150 + i * 16; g.globalAlpha = Math.min(1, l.t / 2); g.font = "11px 'JetBrains Mono'"; const t = (l.who === '●' ? '' : l.who + ': ') + l.msg;
     const tw = g.measureText(t).width + 12; g.fillStyle = '#050b18bb'; g.fillRect(10, y - 11, tw, 15); g.fillStyle = l.col; g.fillText(t, 16, y); });
@@ -1132,11 +1055,6 @@ function powerNap() {
   $('screen').appendChild(z); beep(220, .4, 'sine', .04); setTimeout(() => beep(180, .5, 'sine', .03), 600);
   setTimeout(() => { z.remove(); f.style.opacity = 0; S.minutes += 20; S.board = false; toast('😴 Power nap done: +20 min, fully refreshed.'); }, 2600);
 }
-function cycleHair() {
-  const next = ((AMMY.hair || 0) + 1) % HAIRS.length;
-  AMMY = makeAmmy(AMMY.outfit, next); store.set('evalops-hair', next); beep(700, .05); toast('💇 Hair: ' + HAIRS[next][2]);
-}
-AMMY = makeAmmy(AMMY.outfit, store.get('evalops-hair', 0));
 startMultiplayer();
 
 // ───────────────────────── loop
@@ -1148,20 +1066,49 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 questLine();
-function greet() { bubble = { who: 'Priya', text: `Morning ${PLAYER_NAME}! Big day: NimbusBot ships Friday and it keeps making things up. Grab a coffee if you want, then head to your desk on the Open Floor (follow the yellow arrow) and press E. Tip: press O to change your outfit.`, t: 10 }; }
-function askName() {
-  S.board = true;                                                                  // freeze the office while typing
+function greet() { bubble = { who: 'Priya', text: `Morning ${PLAYER_NAME}! Big day: NimbusBot ships Friday and it keeps making things up. Grab a coffee if you want, then head to your desk on the Open Floor (follow the yellow arrow) and press E. Tip: press C to change your character.`, t: 10 }; }
+// ───── character select: all 16 presets from the pack, plus your name
+function askName(first = !PLAYER_NAME) {
+  if ($('namebox')) return;
+  S.board = true;                                                                  // freeze the office while choosing
+  let pick = CHAR, spin = 0, timer = null;
   const d = document.createElement('div'); d.className = 'review'; d.id = 'namebox';
-  d.innerHTML = `<div class="card"><h2>WELCOME TO THE AI TEAM</h2>Day one as an eval engineer. What should we call you?<br><br>
-    <input id="nm" maxlength="14" autocomplete="off" placeholder="your name" style="font:16px 'JetBrains Mono';padding:8px 10px;border-radius:8px;border:2px solid var(--blue);background:var(--panel2);color:#fff;width:220px">
-    <button class="btn" id="nmgo">Start shift ▶</button><br><br><small style="color:var(--muted)">Saved on this device only. Change it any time from the link under the game.</small></div>`;
+  d.innerHTML = `<div class="card charsel"><h2>${first ? 'WELCOME TO THE AI TEAM' : 'CHANGE CHARACTER'}</h2>
+    <div class="cs-wrap"><div class="cs-grid" id="csgrid"></div>
+      <div class="cs-side"><canvas id="csbig" width="128" height="128"></canvas><div id="csinfo"></div>
+        <input id="nm" maxlength="14" autocomplete="off" placeholder="your name">
+        <button class="btn ok" id="nmgo">${first ? 'Start shift ▶' : 'Save ✓'}</button>
+        <small>Saved on this device. Other players see your character and name.</small></div></div></div>`;
   $('screen').appendChild(d);
+  const grid = d.querySelector('#csgrid');
+  CHARS.forEach(c => {
+    const b = document.createElement('button'); b.className = 'cs-tile'; b.dataset.id = c.id; b.title = `${c.name} · ${c.hair} · ${c.outfit}`;
+    const cv2 = document.createElement('canvas'); cv2.width = 64; cv2.height = 64;
+    const draw = () => drawCharFrame(cv2.getContext('2d'), c.id, 'down', 0, 0, 1);
+    if (ATLAS.complete && ATLAS.naturalWidth) draw(); else ATLAS.addEventListener('load', draw, { once: true });
+    b.append(cv2, Object.assign(document.createElement('span'), { textContent: c.name }));
+    b.onclick = () => { pick = c.id; refresh(); beep(760, .04); };
+    grid.appendChild(b);
+  });
+  const big = d.querySelector('#csbig').getContext('2d');
+  function refresh() {
+    grid.querySelectorAll('.cs-tile').forEach(t => t.classList.toggle('on', t.dataset.id === pick));
+    const c = CHAR_BY_ID[pick];
+    d.querySelector('#csinfo').innerHTML = `<b>${c.name}</b><br><small>${c.role}<br>${c.hair}<br>${c.outfit}</small>`;
+  }
+  function paintBig() { big.clearRect(0, 0, 128, 128); drawCharFrame(big, pick, ['down', 'left', 'up', 'right'][spin++ % 4], 0, 0, 2); }
+  refresh(); paintBig(); timer = setInterval(paintBig, 650);
   const i = d.querySelector('#nm'); i.value = PLAYER_NAME; setTimeout(() => i.focus(), 50);
-  const go = () => { PLAYER_NAME = i.value.trim().slice(0, 14) || 'Engineer'; try { localStorage.setItem('evalops-name', PLAYER_NAME); } catch {} d.remove(); S.board = false; greet(); };
+  const go = () => {
+    PLAYER_NAME = i.value.trim().slice(0, 14) || PLAYER_NAME || 'Engineer'; CHAR = pick;
+    try { localStorage.setItem('evalops-name', PLAYER_NAME); localStorage.setItem('evalops-char', CHAR); } catch {}
+    clearInterval(timer); d.remove(); S.board = false; MP.lastKey = '';
+    if (first) greet(); else toast('🧍 You are now ' + CHAR_BY_ID[CHAR].name);
+  };
   i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); });
   d.querySelector('#nmgo').onclick = go;
 }
-if (PLAYER_NAME) greet(); else askName();
+if (PLAYER_NAME) greet(); else askName(true);
 requestAnimationFrame(loop);
 // self-checks: the intended good config passes every gate, and the starting config fails them
 console.assert(allPass(simulate({ k: 5, chunk: 512, temp: .1, guard: true }).m), 'good config must pass');

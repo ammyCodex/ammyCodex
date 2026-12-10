@@ -27,7 +27,7 @@ ammy@bellevue:~$ cat now.txt
 
 <a href="https://ammycodex.github.io/ammyCodex/play/"><img src="assets/eval-ops.gif" width="100%" alt="Eval Ops office sim: walk to the desk, log in to AmmyOS, run evals"/></a>
 
-**Multiplayer:** up to 10 people per room share the office live (names, outfits, chat bubbles), each with their own hot desk; a full room sends you to a new one. Walk around the office (team pod, meeting room, kitchen, nap room, lounge with an arcade, server room), grab a coffee, chat with **Priya, Deepseek, Shah, Sam and Maya (HR)**, pick your outfit, then sit at your desk, log in to **AmmyOS** and work a real eval day on a RAG support bot:<br>
+**Multiplayer:** up to 10 people per room share the office live (names, outfits, chat bubbles), each with their own hot desk; a full room sends you to a new one. Walk around the office (team pod, meeting room, kitchen, nap room, lounge with an arcade, server room), grab a coffee, chat with **Priya, Deepseek, Shah, Sam and Maya (HR)**, pick one of **16 characters**, then sit at your desk, log in to **AmmyOS** and work a real eval day on a RAG support bot:<br>
 **clean the golden set → run a baseline → hand-label vs the LLM judge → tune top-k, chunk size, temperature and guardrails until every gate is green → ship or block PRs in CI.**<br>
 The whiteboard holds a real **30-day eval engineering plan** (one deliverable a day). A real simulation runs underneath, so every knob has a tradeoff. **[▶ Play it in your browser](https://ammycodex.github.io/ammyCodex/play/)**
 
