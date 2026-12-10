@@ -96,7 +96,7 @@
   .cs-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; max-height: 360px; overflow: auto; padding: 2px; }
   .cs-tile { background: var(--panel2); border: 2px solid var(--line); border-radius: 10px; padding: 4px 2px 6px; cursor: pointer; color: var(--text); font: 10px 'JetBrains Mono'; }
   .cs-tile canvas { display: block; width: 64px; height: 64px; margin: 0 auto; image-rendering: pixelated; }
-  .cs-tile:hover { border-color: #00b4ff88; } .cs-tile.on { border-color: var(--gold); box-shadow: 0 0 12px #ffc40066; background: #ffc40014; }
+  .cs-tile:hover { border-color: #00b4ff88; } .cs-tile.locked { opacity: .45; cursor: not-allowed; } .cs-tile.on { border-color: var(--gold); box-shadow: 0 0 12px #ffc40066; background: #ffc40014; }
   .cs-side { display: grid; gap: 8px; justify-items: center; text-align: center; }
   .cs-side canvas { width: 128px; height: 128px; image-rendering: pixelated; background: radial-gradient(circle, #0b2a55, transparent 70%); border-radius: 50%; }
   .cs-side input { font: 14px 'JetBrains Mono'; padding: 8px 10px; border-radius: 8px; border: 2px solid var(--blue); background: var(--panel2); color: #fff; width: 170px; }
@@ -123,7 +123,7 @@
     <button data-k="ArrowLeft">◀</button><button data-k="ArrowUp">▲</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button><button data-k="KeyE">E</button>
   </div>
   <p class="help">Move: <b>WASD / arrows</b> · Interact: <b>E</b> · Character: <b>C</b> · At the desk, click the app icons. Everything you compute here is how real teams evaluate RAG / LLM apps.<br>
-    <b>Multiplayer:</b> everyone in the same room shares the office live · <a href="#" id="newroom">create a private room</a> and send the link to friends · <a href="#" id="chname">change character / name</a> · made by <a href="https://github.com/ammyCodex">Amisha Sharma (ammyCodex)</a></p>
+    <b>Multiplayer:</b> everyone in the same room shares the office live · <a href="#" id="newroom">create a private room</a> and send the link to friends · <a href="#" id="chname">change character / name</a> · <a href="#" id="ownlink">owner login</a> · made by <a href="https://github.com/ammyCodex">Amisha Sharma (ammyCodex)</a></p>
 </main>
 <script>
 'use strict';
@@ -275,6 +275,8 @@ addEventListener('keydown', e => {
   const free = !S.sitting && !S.board && !S.typing;
   if (k === 'KeyE' && free) interact();
   if (k === 'KeyC' && free) askName(false);
+  if (k === 'KeyO' && free) cycleOutfit();
+  if (k === 'KeyP' && free && isOwner()) adminPanel();
   if ((k === 'Enter' || k === 'NumpadEnter') && free) { e.preventDefault(); keys.clear(); return openChat(); }
   if (k === 'Escape' && S.sitting) standUp();
   keys.add(k);
@@ -326,18 +328,18 @@ const ATLAS = new Image(); ATLAS.src = 'chars/office-characters.png';
 const CS = 1.5;                                                                   // 64 px cell → 96 px on screen
 function drawCharFrame(ctx, id, dir, dx, dy, scale, cropH = 64) {
   if (!ATLAS.complete || !ATLAS.naturalWidth) return;
-  const c = CHAR_BY_ID[id] || CHAR_BY_ID.amisha;
+  const [img, sy] = sheetFor(id);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(ATLAS, DIR_COL[dir] * 64, c.atlasRow * 64, 64, cropH, dx, dy, 64 * scale, cropH * scale);
+  ctx.drawImage(img, DIR_COL[dir] * 64, sy, 64, cropH, dx, dy, 64 * scale, cropH * scale);
 }
 // a person at feet position (x, y). The pack has one frame per direction, so the walk is made from the same pixels:
 // the legs (rows LEG_Y..63) are cut at the centre and moved in turn. step: 0 idle · 1 left leg · 2 pass · 3 right leg · 4 pass
 const LEG_Y = 46;
 function drawPart(id, dir, sx, sy, sw, sh, dx, dy) {
   if (!ATLAS.complete || !ATLAS.naturalWidth) return;
-  const c = CHAR_BY_ID[id] || CHAR_BY_ID.amisha;
+  const [img, row] = sheetFor(id);
   g.imageSmoothingEnabled = false;
-  g.drawImage(ATLAS, DIR_COL[dir] * 64 + sx, c.atlasRow * 64 + sy, sw, sh, Math.round(dx), Math.round(dy), sw * CS, sh * CS);
+  g.drawImage(img, DIR_COL[dir] * 64 + sx, row + sy, sw, sh, Math.round(dx), Math.round(dy), sw * CS, sh * CS);
 }
 function person(x, y, dir, step, id, seated) {
   g.fillStyle = '#0008'; g.beginPath(); g.ellipse(x, y - 2, 20, 6, 0, 0, 7); g.fill();
@@ -355,6 +357,123 @@ function person(x, y, dir, step, id, seated) {
   drawPart(id, dir, 0, 0, 64, LEG_Y, ox, oy - (lift ? CS : 0));                     // upper body, bobbing with each step
 }
 let CHAR = (() => { try { const c = localStorage.getItem('evalops-char'); return charOk(c) ? c : 'amisha'; } catch { return 'amisha'; } })();
+// ───── OWNER: Amisha is reserved for the game's owner. Proof = an ECDSA signature over (room, peer id) made with the
+// owner's private key, which lives only on the owner's device. Every client verifies it with this public key.
+const OWNER_PUB = {"kty":"EC","crv":"P-256","x":"QQGe3VIgE4SdJgBNOF1ChfXO9HYdnW-1qbXaUXHPjpg","y":"EpPW60fTnyTHbnpqfLUPHVkOPoZwL7RZh2RMDdASdpY"};
+const OWNER = { key: null };
+const ECDSA = { name: 'ECDSA', namedCurve: 'P-256' }, SIGN = { name: 'ECDSA', hash: 'SHA-256' };
+const ownerMsg = (room, id) => new TextEncoder().encode('evalops-owner|' + room + '|' + id);
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+let PUBKEY = null;
+const isOwner = () => !!OWNER.key;
+async function ownerSign(room, id) { return b64(await crypto.subtle.sign(SIGN, OWNER.key, ownerMsg(room, id))); }
+async function ownerVerify(room, id, sig) {
+  try { PUBKEY = PUBKEY || await crypto.subtle.importKey('jwk', OWNER_PUB, ECDSA, false, ['verify']); return await crypto.subtle.verify(SIGN, PUBKEY, unb64(sig), ownerMsg(room, id)); }
+  catch { return false; }
+}
+async function ownerLogin(secret) {
+  const key = await crypto.subtle.importKey('jwk', JSON.parse(atob(secret.trim())), ECDSA, false, ['sign']);
+  OWNER.key = key;
+  if (!(await ownerVerify('check', 'login', await ownerSign('check', 'login')))) { OWNER.key = null; throw new Error('this is not the owner key'); }
+  try { localStorage.setItem('evalops-owner', secret.trim()); } catch {}
+  MP.sendOwn && MP.sendOwn();
+}
+// ───── OUTFITS for Amisha: her original sprite with only the clothes recoloured (each pixel keeps its own shading)
+// top / bottom = [hue, saturation, lightness multiplier] for the hoodie pixels and the jeans pixels
+const OUTFITS = { hoodie: { label: 'Blue hoodie + jeans' }, suit: { label: 'Black suit', top: [230, .12, .34], bottom: [230, .08, .45] },
+  sweater: { label: 'Maroon sweater + black skirt', top: [350, .62, .7], bottom: [260, .06, .42] } };
+let OUTFIT = (() => { try { const o = localStorage.getItem('evalops-outfit'); return OUTFITS[o] ? o : 'hoodie'; } catch { return 'hoodie'; } })();
+const OUTFIT_SHEETS = {};
+function rgb2hsl(r, g2, b) { r /= 255; g2 /= 255; b /= 255; const mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), l = (mx + mn) / 2; if (mx === mn) return [0, 0, l];
+  const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn), h = mx === r ? (g2 - b) / d + (g2 < b ? 6 : 0) : mx === g2 ? (b - r) / d + 2 : (r - g2) / d + 4; return [h * 60, s, l]; }
+function hsl2rgb(h, s, l) { const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return [f(0), f(8), f(4)].map(v => Math.round(v * 255)); }
+function buildOutfits() {
+  try {
+    const row = CHAR_BY_ID.amisha.atlasRow * 64;
+    for (const [id, o] of Object.entries(OUTFITS)) {
+      if (!o.top) continue;
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+      x.drawImage(ATLAS, 0, row, 256, 64, 0, 0, 256, 64);
+      const im = x.getImageData(0, 0, 256, 64), p = im.data;
+      for (let i = 0; i < p.length; i += 4) {
+        if (!p[i + 3]) continue;
+        const [h, s, l] = rgb2hsl(p[i], p[i + 1], p[i + 2]), y = (i >> 2) >> 8;
+        const t = h >= 175 && h <= 225 && s >= .7 && l > .1 ? o.top : h >= 195 && h <= 235 && s >= .12 && s < .7 && l > .1 && y >= 42 ? o.bottom : null;   // hoodie / jeans pixels
+        if (t) [p[i], p[i + 1], p[i + 2]] = hsl2rgb(t[0], t[1], Math.min(1, l * t[2]));
+      }
+      x.putImageData(im, 0, 0); OUTFIT_SHEETS[id] = c;
+    }
+  } catch (e) { console.warn('outfits unavailable here (needs http/https):', e.message); }
+}
+if (ATLAS.complete && ATLAS.naturalWidth) buildOutfits(); else ATLAS.addEventListener('load', buildOutfits, { once: true });
+// which sprite to draw: 'amisha@suit' = Amisha in an outfit; Amisha without owner proof is shown as another character
+function sheetFor(id) {
+  const [cid, outfit] = String(id).split('@'), c = CHAR_BY_ID[cid] || CHAR_BY_ID.amisha;
+  return cid === 'amisha' && outfit && OUTFIT_SHEETS[outfit] ? [OUTFIT_SHEETS[outfit], 0] : [ATLAS, c.atlasRow * 64];
+}
+const myAvatar = () => CHAR === 'amisha' && isOwner() ? 'amisha@' + OUTFIT : CHAR === 'amisha' ? 'avatar-01' : CHAR;
+const avatarOf = (id, p) => p.c !== 'amisha' ? p.c : MP.owners.has(id) ? 'amisha@' + (p.u || 'hoodie') : 'avatar-01';
+function cycleOutfit() {
+  if (CHAR !== 'amisha' || !isOwner()) return toast('👗 Outfits are for Amisha. Press C to pick another character.');
+  const ids = Object.keys(OUTFITS); OUTFIT = ids[(ids.indexOf(OUTFIT) + 1) % ids.length];
+  try { localStorage.setItem('evalops-outfit', OUTFIT); } catch {}
+  MP.lastKey = ''; beep(660, .05); toast('👗 Outfit: ' + OUTFITS[OUTFIT].label);
+}
+// owner login (paste the key from EVALOPS_OWNER_KEY.txt) and the admin panel
+function ownerBox() {
+  if ($('ownerbox')) return;
+  S.board = true;
+  const d = document.createElement('div'); d.className = 'review'; d.id = 'ownerbox';
+  d.innerHTML = `<div class="card"><h2>OWNER LOGIN</h2>${isOwner() ? 'This device is already verified as the owner. 👑' : 'Paste your owner key (from EVALOPS_OWNER_KEY.txt). It stays on this device.'}<br><br>
+    ${isOwner() ? '' : '<input id="ownkey" type="password" autocomplete="off" style="width:100%;font:12px JetBrains Mono;padding:8px;border-radius:8px;border:2px solid var(--blue);background:var(--panel2);color:#fff">'}
+    <p><button class="btn ok" id="ownok">${isOwner() ? 'Open admin panel' : 'Verify'}</button> <button class="btn" id="ownx">Close</button> <span id="ownmsg"></span></p></div>`;
+  $('screen').appendChild(d);
+  const close = () => { d.remove(); S.board = false; };
+  d.querySelector('#ownx').onclick = close;
+  const inp = d.querySelector('#ownkey'); if (inp) { inp.focus(); inp.addEventListener('keydown', e => e.stopPropagation()); }
+  d.querySelector('#ownok').onclick = async () => {
+    if (isOwner()) { close(); return adminPanel(); }
+    try { await ownerLogin(inp.value); close(); toast('👑 Owner verified on this device. Press P for the admin panel.'); }
+    catch (e) { d.querySelector('#ownmsg').innerHTML = '<span class="fail">✗ ' + e.message.replace(/</g, '') + '</span>'; }
+  };
+}
+const ZONES = [['server room', 0, 96, 216, 330], ['meeting room', 1008, 96, 1440, 390], ['nap room', 1008, 390, 1290, 528], ['kitchen', 1008, 528, 1440, 900],
+  ['lounge', 0, 600, 400, 900], ['open floor', 0, 903, 1440, 1260], ['AI team pod', 480, 380, 1000, 760]];
+const zoneOf = (x, y) => (ZONES.find(([, a, b, c, e]) => x >= a && x < c && y >= b && y < e) || ['office'])[0];
+function adminPanel() {
+  if (!isOwner() || $('adminbox')) return;
+  S.board = true;
+  const d = document.createElement('div'); d.className = 'review'; d.id = 'adminbox';
+  $('screen').appendChild(d);
+  const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+  const render = () => {
+    if (!d.isConnected) return clearInterval(tmr);
+    const now = performance.now(), rows = [...MP.peers.entries()].map(([id, p]) => `<tr><td>${esc(p.name)}${MP.owners.has(id) ? ' 👑' : ''}</td>
+      <td>${esc(CHAR_BY_ID[p.c] ? CHAR_BY_ID[p.c].name : '?')}${p.c === 'amisha' && !MP.owners.has(id) ? ' <span class="fail">(unverified, shown as Ruby)</span>' : ''}</td>
+      <td>${p.k >= 0 ? '#' + (p.k + 1) : '—'}</td><td>${p.sit ? '💻 at desk' : esc(zoneOf(p.tx, p.ty))}${p.m ? ' ☕' : ''}</td><td>${esc(p.msg || '')}</td><td>${Math.round((now - p.seen) / 1000)}s</td></tr>`).join('');
+    d.innerHTML = `<div class="card" style="max-width:860px;width:100%"><h2>ADMIN · ROOM ${esc(ROOM.toUpperCase())} · ${MP.peers.size + 1}/${ROOM_CAP}</h2>
+      <table class="t"><tr><th>player</th><th>character</th><th>desk</th><th>where</th><th>last chat</th><th>seen</th></tr>
+      <tr><td>${esc(PLAYER_NAME)} 👑 (you)</td><td>${esc(CHAR_BY_ID[CHAR].name)}</td><td>#${myDesk() + 1}</td><td>${S.sitting ? '💻 at desk' : esc(zoneOf(P.x, P.y))}</td><td></td><td>now</td></tr>${rows}</table>
+      <b>Chat log</b><div class="term" style="height:120px">${MP.all.map(l => esc((l.who === '●' ? '' : l.who + ': ') + l.msg)).join('\n') || 'no messages yet'}</div>
+      <p>Go to room: <input id="adroom" maxlength="24" style="font:12px JetBrains Mono;padding:6px;border-radius:6px;border:1px solid var(--blue);background:var(--panel2);color:#fff" placeholder="room name">
+      <button class="btn" id="adgo">Go</button> <button class="btn" id="adx">Close (Esc)</button></p></div>`;
+    d.querySelector('#adx').onclick = close;
+    const r = d.querySelector('#adroom'); r.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); });
+    const go = () => { const v = r.value.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24); if (v) location.search = '?room=' + v; };
+    d.querySelector('#adgo').onclick = go;
+  };
+  const close = () => { clearInterval(tmr); d.remove(); S.board = false; };
+  const tmr = setInterval(() => { if (!document.activeElement || document.activeElement.id !== 'adroom') render(); }, 1000);
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  addEventListener('keydown', function onEsc(e) { if (e.key === 'Escape' && $('adminbox')) { close(); removeEventListener('keydown', onEsc); } });
+  render();
+}
+(async () => {                                                                       // auto-login if this device holds the owner key
+  try { const s = localStorage.getItem('evalops-owner'); if (s) await ownerLogin(s); } catch {}
+  if (CHAR === 'amisha' && !isOwner()) CHAR = 'avatar-01';
+})();
+
 // ───── office art: everything on a 3px grid with outlines, highlights and shadows (same style as the sprites)
 const U = 3, OUT = '#02040a';
 const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x * U), Math.round(y * U), Math.round(w * U), Math.round(h * U)); };
@@ -631,7 +750,7 @@ function drawOffice(dt) {
   lockerArt(200, 262);
   // people, back to front
   const people = NPCS.map(n => [n.y, () => { person(n.x, n.y, n.dir, n.pose === 'walk' ? n.step : 0, n.pal, n.pose === 'sit'); if (n.mug && n.pose !== 'sit') heldMug(n.x, n.y, n.dir); }]);
-  people.push([P.y, () => { person(P.x, P.y, P.dir, P.step, CHAR, false); if (P.mug) heldMug(P.x, P.y, P.dir); }]);
+  people.push([P.y, () => { person(P.x, P.y, P.dir, P.step, myAvatar(), false); if (P.mug) heldMug(P.x, P.y, P.dir); }]);
   people.push([787, () => { deskArt(290, 262, 50, 'HR'); keyboardArt(305, 263); mugArt(326, 262, '#b388ff'); }]);   // reception desk, in front of Maya
   people.push(...remotePeople());
   people.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
@@ -679,6 +798,7 @@ function sitDown() {
 function standUp() { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { S.sitting = false; $('os').style.display = 'none'; P.y = DESKS[myDesk()].seat.y + 24; P.dir = 'down'; f.style.opacity = 0; }, 330); }
 $('stand').onclick = standUp;
 $('newroom').onclick = e => { e.preventDefault(); location.search = '?room=' + Math.random().toString(36).slice(2, 8); };
+$('ownlink').onclick = e => { e.preventDefault(); ownerBox(); };
 $('chname').onclick = e => { e.preventDefault(); askName(false); };
 
 // ───────────────────────── EvalOS window manager
@@ -953,16 +1073,16 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && S.board && $('wb')
 // ───────────────────────── MULTIPLAYER: peer-to-peer rooms (WebRTC via Trystero, no server). Everyone in the same room shares the office.
 // Only name, outfit, hair, position and short chat messages are sent. Nothing is stored anywhere.
 const ROOM = (new URLSearchParams(location.search).get('room') || 'lobby').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24) || 'lobby';
-const MP = { status: 'connecting', desk: -1, myId: null, joinedAt: 0, peers: new Map(), log: [], sendSt: null, sendChat: null, lastSent: 0, lastKey: '' };
+const MP = { owners: new Set(), all: [], status: 'connecting', desk: -1, myId: null, joinedAt: 0, peers: new Map(), log: [], sendSt: null, sendChat: null, lastSent: 0, lastKey: '' };
 const DIRS = ['down', 'up', 'left', 'right'];
 const clean = (t, n) => String(t).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
 const myDesk = () => MP.status === 'online' && MP.desk >= 0 ? MP.desk : 0;
-function myState() { return { k: MP.status === 'online' ? MP.desk : -1, x: Math.round(P.x), y: Math.round(P.y), d: P.dir, s: P.step, n: PLAYER_NAME || 'Engineer', c: CHAR, t: S.sitting ? 1 : 0, m: P.mug ? 1 : 0 }; }
+function myState() { return { k: MP.status === 'online' ? MP.desk : -1, x: Math.round(P.x), y: Math.round(P.y), d: P.dir, s: P.step, n: PLAYER_NAME || 'Engineer', c: CHAR === 'amisha' && !isOwner() ? 'avatar-01' : CHAR, u: OUTFIT, t: S.sitting ? 1 : 0, m: P.mug ? 1 : 0 }; }
 function validState(d) {
   return d && typeof d === 'object' && Number.isFinite(d.x) && Number.isFinite(d.y) && d.x >= 0 && d.x <= WW && d.y >= 0 && d.y <= WH &&
-    DIRS.includes(d.d) && [0, 1, 2, 3, 4].includes(d.s) && typeof d.n === 'string' && (d.c === undefined || charOk(d.c)) && [0, 1, undefined].includes(d.m) && Number.isInteger(d.k) && d.k >= -1 && d.k < ROOM_CAP;
+    DIRS.includes(d.d) && [0, 1, 2, 3, 4].includes(d.s) && typeof d.n === 'string' && (d.c === undefined || charOk(d.c)) && (d.u === undefined || OUTFITS[d.u]) && [0, 1, undefined].includes(d.m) && Number.isInteger(d.k) && d.k >= -1 && d.k < ROOM_CAP;
 }
-function chatLog(who, msg, col) { MP.log.push({ who, msg, col, t: 12 }); if (MP.log.length > 6) MP.log.shift(); }
+function chatLog(who, msg, col) { MP.all.push({ who, msg }); if (MP.all.length > 200) MP.all.shift(); MP.log.push({ who, msg, col, t: 12 }); if (MP.log.length > 6) MP.log.shift(); }
 async function startMultiplayer() {
   try {
     const { joinRoom } = await import('https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm');
@@ -970,15 +1090,18 @@ async function startMultiplayer() {
     room.onError && room.onError(err => { if (err && err.code === 'room-full') roomFull(room); });
     try { MP.myId = (await room.getSelf()).userId; } catch { MP.myId = Math.random().toString(36).slice(2); }
     MP.joinedAt = performance.now();
-    const st = room.makeAction('st'), chat = room.makeAction('chat');
+    const st = room.makeAction('st'), chat = room.makeAction('chat'), own = room.makeAction('own');
     MP.sendSt = d => st.send(d); MP.sendChat = m => chat.send(m);
-    room.onUserJoin(() => { MP.lastKey = ''; MP.lastSent = 0; });                       // re-send our state so newcomers see us at once
-    room.onUserLeave(({ userId }) => { const p = MP.peers.get(userId); if (p) { toast('👋 ' + p.name + ' left the office'); chatLog('●', p.name + ' left', '#7f9cc4'); } MP.peers.delete(userId); });
+    MP.sendOwn = async () => { if (isOwner() && MP.myId) own.send(await ownerSign(ROOM, MP.myId)); };
+    own.onMessage(async (sig, { userId }) => { if (typeof sig === 'string' && sig.length < 200 && await ownerVerify(ROOM, userId, sig)) MP.owners.add(userId); });
+    MP.sendOwn();
+    room.onUserJoin(() => { MP.lastKey = ''; MP.lastSent = 0; MP.sendOwn(); });                       // re-send our state so newcomers see us at once
+    room.onUserLeave(({ userId }) => { const p = MP.peers.get(userId); if (p) { toast('👋 ' + p.name + ' left the office'); chatLog('●', p.name + ' left', '#7f9cc4'); } MP.peers.delete(userId); MP.owners.delete(userId); });
     st.onMessage((d, { userId }) => {
       if (!validState(d)) return;
       let p = MP.peers.get(userId);
       if (!p) { p = { x: d.x, y: d.y }; MP.peers.set(userId, p); toast('🟢 ' + clean(d.n, 14) + ' joined the office'); chatLog('●', clean(d.n, 14) + ' joined', '#2ee6a6'); }
-      Object.assign(p, { tx: d.x, ty: d.y, dir: d.d, step: d.s, name: clean(d.n, 14) || 'Engineer', c: charOk(d.c) ? d.c : 'amisha', sit: !!d.t, m: !!d.m, k: d.k, seen: performance.now() });
+      Object.assign(p, { tx: d.x, ty: d.y, dir: d.d, step: d.s, name: clean(d.n, 14) || 'Engineer', c: charOk(d.c) ? d.c : 'avatar-01', u: OUTFITS[d.u] ? d.u : 'hoodie', sit: !!d.t, m: !!d.m, k: d.k, seen: performance.now() });
     });
     chat.onMessage((m, { userId }) => {
       const p = MP.peers.get(userId), now = performance.now();
@@ -1028,11 +1151,11 @@ function chatBubble(x, top, msg) {
 }
 // people from other browsers, drawn by drawOffice inside the depth-sorted list
 function remotePeople() {
-  return [...MP.peers.values()].map(p => [p.sit && DESKS[p.k] ? DESKS[p.k].seat.y : p.y, () => {
+  return [...MP.peers.entries()].map(([id, p]) => [p.sit && DESKS[p.k] ? DESKS[p.k].seat.y : p.y, () => {
     const seat = p.sit && DESKS[p.k] ? DESKS[p.k].seat : null;
-    if (seat) { person(seat.x, seat.y, 'up', 0, p.c, true); return; }              // working at their own desk
-    person(p.x, p.y, p.dir, p.step ? 1 + Math.floor(T * 10) % 4 : 0, p.c, false); if (p.m) heldMug(p.x, p.y, p.dir);
-    const top = p.y - 94; g.font = "7px 'Press Start 2P'"; const label = (p.sit ? '💻 ' : '') + p.name, w = g.measureText(label).width + 10;
+    if (seat) { person(seat.x, seat.y, 'up', 0, avatarOf(id, p), true); return; }              // working at their own desk
+    person(p.x, p.y, p.dir, p.step ? 1 + Math.floor(T * 10) % 4 : 0, avatarOf(id, p), false); if (p.m) heldMug(p.x, p.y, p.dir);
+    const top = p.y - 94; g.font = "7px 'Press Start 2P'"; const label = (p.sit ? '💻 ' : '') + (MP.owners.has(id) ? '👑 ' : '') + p.name, w = g.measureText(label).width + 10;
     g.fillStyle = '#050b18cc'; g.fillRect(p.x - w / 2, top - 9, w, 13); g.fillStyle = '#ffc400'; g.textAlign = 'center'; g.fillText(label, p.x, top);
     if (p.msgT > 0) chatBubble(p.x, top - 10, p.msg);
   }]);
@@ -1043,7 +1166,7 @@ function mpHud() {
   const label = on ? `● ${n}/${ROOM_CAP} ONLINE · ROOM ${ROOM.toUpperCase()}` : MP.status === 'solo' ? '○ SOLO (OFFLINE)' : '◌ CONNECTING…';
   const w = g.measureText(label).width + 16; g.fillStyle = '#050b18d9'; g.fillRect(10, 10, w, 20);
   g.fillStyle = on ? '#2ee6a6' : '#7f9cc4'; g.fillText(label, 18, 24);
-  g.font = "8px 'JetBrains Mono'"; g.fillStyle = '#7f9cc4'; g.fillText('Enter = chat · C = character', 12, 42);
+  g.font = "8px 'JetBrains Mono'"; g.fillStyle = '#7f9cc4'; g.fillText('Enter = chat · C = character · O = outfit' + (isOwner() ? ' · P = admin' : ''), 12, 42);
   // recent chat
   MP.log.forEach((l, i) => { const y = H - 150 + i * 16; g.globalAlpha = Math.min(1, l.t / 2); g.font = "11px 'JetBrains Mono'"; const t = (l.who === '●' ? '' : l.who + ': ') + l.msg;
     const tw = g.measureText(t).width + 12; g.fillStyle = '#050b18bb'; g.fillRect(10, y - 11, tw, 15); g.fillStyle = l.col; g.fillText(t, 16, y); });
@@ -1088,11 +1211,11 @@ function greet() { bubble = { who: 'Priya', text: `Morning ${PLAYER_NAME}! Big d
 function askName(first = !PLAYER_NAME) {
   if ($('namebox')) return;
   S.board = true;                                                                  // freeze the office while choosing
-  let pick = CHAR, spin = 0, timer = null;
+  let pick = CHAR === 'amisha' && !isOwner() ? 'avatar-01' : CHAR, spin = 0, timer = null, outfit = OUTFIT;
   const d = document.createElement('div'); d.className = 'review'; d.id = 'namebox';
   d.innerHTML = `<div class="card charsel"><h2>${first ? 'WELCOME TO THE AI TEAM' : 'CHANGE CHARACTER'}</h2>
     <div class="cs-wrap"><div class="cs-grid" id="csgrid"></div>
-      <div class="cs-side"><canvas id="csbig" width="128" height="128"></canvas><div id="csinfo"></div>
+      <div class="cs-side"><canvas id="csbig" width="128" height="128"></canvas><div id="csinfo"></div><div id="csout"></div>
         <input id="nm" maxlength="14" autocomplete="off" placeholder="your name">
         <button class="btn ok" id="nmgo">${first ? 'Start shift ▶' : 'Save ✓'}</button>
         <small>Saved on this device. Other players see your character and name.</small></div></div></div>`;
@@ -1104,6 +1227,7 @@ function askName(first = !PLAYER_NAME) {
     const draw = () => drawCharFrame(cv2.getContext('2d'), c.id, 'down', 0, 0, 1);
     if (ATLAS.complete && ATLAS.naturalWidth) draw(); else ATLAS.addEventListener('load', draw, { once: true });
     b.append(cv2, Object.assign(document.createElement('span'), { textContent: c.name }));
+    if (c.id === 'amisha' && !isOwner()) { b.disabled = true; b.classList.add('locked'); b.title = 'Reserved for the game owner'; b.querySelector('span').textContent = '🔒 Amisha'; }
     b.onclick = () => { pick = c.id; refresh(); beep(760, .04); };
     grid.appendChild(b);
   });
@@ -1111,14 +1235,17 @@ function askName(first = !PLAYER_NAME) {
   function refresh() {
     grid.querySelectorAll('.cs-tile').forEach(t => t.classList.toggle('on', t.dataset.id === pick));
     const c = CHAR_BY_ID[pick];
-    d.querySelector('#csinfo').innerHTML = `<b>${c.name}</b><br><small>${c.role}<br>${c.hair}<br>${c.outfit}</small>`;
+    d.querySelector('#csinfo').innerHTML = `<b>${c.name}</b><br><small>${c.role}<br>${c.hair}<br>${pick === 'amisha' ? OUTFITS[outfit].label : c.outfit}</small>`;
+    const out = d.querySelector('#csout');
+    out.innerHTML = pick === 'amisha' && isOwner() ? Object.entries(OUTFITS).map(([k, o]) => `<button class="btn ${k === outfit ? 'ok' : ''}" data-out="${k}" style="font-size:10px;padding:5px 7px;margin:2px">${o.label}</button>`).join('') : '';
+    out.querySelectorAll('[data-out]').forEach(x => x.onclick = () => { outfit = x.dataset.out; refresh(); paintBig(); });
   }
-  function paintBig() { big.clearRect(0, 0, 128, 128); drawCharFrame(big, pick, ['down', 'left', 'up', 'right'][spin++ % 4], 0, 0, 2); }
+  function paintBig() { big.clearRect(0, 0, 128, 128); drawCharFrame(big, pick === 'amisha' ? 'amisha@' + outfit : pick, ['down', 'left', 'up', 'right'][spin++ % 4], 0, 0, 2); }
   refresh(); paintBig(); timer = setInterval(paintBig, 650);
   const i = d.querySelector('#nm'); i.value = PLAYER_NAME; setTimeout(() => i.focus(), 50);
   const go = () => {
-    PLAYER_NAME = i.value.trim().slice(0, 14) || PLAYER_NAME || 'Engineer'; CHAR = pick;
-    try { localStorage.setItem('evalops-name', PLAYER_NAME); localStorage.setItem('evalops-char', CHAR); } catch {}
+    PLAYER_NAME = i.value.trim().slice(0, 14) || PLAYER_NAME || 'Engineer'; CHAR = pick; OUTFIT = outfit;
+    try { localStorage.setItem('evalops-name', PLAYER_NAME); localStorage.setItem('evalops-char', CHAR); localStorage.setItem('evalops-outfit', OUTFIT); } catch {}
     clearInterval(timer); d.remove(); S.board = false; MP.lastKey = '';
     if (first) greet(); else toast('🧍 You are now ' + CHAR_BY_ID[CHAR].name);
   };
