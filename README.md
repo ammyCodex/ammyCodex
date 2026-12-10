@@ -78,9 +78,6 @@ anime/  music/  pixel-games/  LLMs/  CTFs/  late-night-debugging/
 
 <div align="center">
 
-<img height="165" src="https://github-readme-stats.vercel.app/api?username=ammyCodex&show_icons=true&hide_border=true&bg_color=0d0221&title_color=ff2bd6&icon_color=00f0ff&text_color=cfc6ff&ring_color=ff2bd6&include_all_commits=true&count_private=true" alt="GitHub stats"/>
-<img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=ammyCodex&layout=compact&hide_border=true&bg_color=0d0221&title_color=ff2bd6&text_color=cfc6ff&langs_count=8" alt="Top languages"/>
-
 <img src="https://streak-stats.demolab.com?user=ammyCodex&hide_border=true&background=0d0221&ring=ff2bd6&fire=ffd23f&currStreakNum=ffffff&sideNums=00f0ff&currStreakLabel=00f0ff&sideLabels=cfc6ff&dates=9d8fd8" alt="Contribution streak"/>
 
 ### 🐍 my commits, as a snake game
@@ -105,14 +102,7 @@ anime/  music/  pixel-games/  LLMs/  CTFs/  late-night-debugging/
 
 ---
 
-```
-  ██████╗  █████╗ ███╗   ███╗███████╗     ██████╗ ██╗   ██╗███████╗██████╗ ██████╗
- ██╔════╝ ██╔══██╗████╗ ████║██╔════╝    ██╔═══██╗██║   ██║██╔════╝██╔══██╗╚════██╗
- ██║  ███╗███████║██╔████╔██║█████╗      ██║   ██║██║   ██║█████╗  ██████╔╝  ▄███╔╝
- ██║   ██║██╔══██║██║╚██╔╝██║██╔══╝      ██║   ██║╚██╗ ██╔╝██╔══╝  ██╔══██╗  ▀▀══╝
- ╚██████╔╝██║  ██║██║ ╚═╝ ██║███████╗    ╚██████╔╝ ╚████╔╝ ███████╗██║  ██║  ██╗
-  ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝     ╚═════╝   ╚═══╝  ╚══════╝╚═╝  ╚═╝  ╚═╝
-```
+<img src="assets/continue.svg" width="100%" alt="CONTINUE? countdown"/>
 
 **CONTINUE? → [LinkedIn](https://www.linkedin.com/in/amisha-sharma-6470ab1b4/) · [Instagram](https://instagram.com/ammycodes) · [Play the arcade](https://ammycodex.github.io/ammyCodex/play/)**
 
