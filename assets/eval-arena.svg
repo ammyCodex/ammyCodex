@@ -1,0 +1,289 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="1000" height="400" role="img" aria-label="Eval Arena: five failure modes every LLM app is tested against, and how">
+<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+  <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#000" opacity=".22"/></pattern><style>
+.t{font-family:'Courier New', Consolas, 'Liberation Mono', monospace;font-weight:700}
+.hp{transform-box:fill-box;transform-origin:left;animation:hp 9s ease-in infinite}
+@keyframes hp{0%,15%{transform:scaleX(1)}40%,92%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.boss{animation:boss 9s infinite}
+@keyframes boss{0%,18%{transform:none;opacity:1}21%{transform:translateX(-4px)}25%{transform:translateX(4px)}29%{transform:translateX(-3px)}33%{transform:translateX(3px)}40%,92%{transform:scale(.85);opacity:.25}100%{transform:none;opacity:1}}
+.ko{opacity:0;animation:ko 9s steps(1) infinite}
+@keyframes ko{42%{opacity:1}92%{opacity:0}}
+.blink{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+</style></defs>
+<rect width="1000" height="400" rx="18" fill="#0d0221"/>
+<text x="24" y="46" class="t" font-size="22" fill="#ff2bd6" filter="url(#glow)">⚔ EVAL ARENA</text>
+<text x="976" y="46" class="t blink" font-size="14" fill="#ffd23f" text-anchor="end">NO SHIP UNTIL ALL BOSSES FALL</text>
+<g>
+<rect x="20" y="70" width="182" height="300" rx="12" fill="#140a3a" stroke="#ff3860" stroke-width="2"/>
+<text x="111" y="98" class="t" font-size="13" fill="#ff3860" text-anchor="middle">BOSS 1</text>
+<g class="boss" style="animation-delay:0.0s;transform-origin:111px 150px"><rect x="90" y="118" width="7" height="7" fill="#0b0614"/>
+<rect x="125" y="118" width="7" height="7" fill="#0b0614"/>
+<rect x="83" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="90" y="125" width="7" height="7" fill="#ff3860"/>
+<rect x="97" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="118" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="125" y="125" width="7" height="7" fill="#ff3860"/>
+<rect x="132" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="83" y="132" width="7" height="7" fill="#0b0614"/>
+<rect x="90" y="132" width="14" height="7" fill="#ff3860"/>
+<rect x="104" y="132" width="14" height="7" fill="#0b0614"/>
+<rect x="118" y="132" width="14" height="7" fill="#ff3860"/>
+<rect x="132" y="132" width="7" height="7" fill="#0b0614"/>
+<rect x="76" y="139" width="7" height="7" fill="#0b0614"/>
+<rect x="83" y="139" width="56" height="7" fill="#ff3860"/>
+<rect x="139" y="139" width="7" height="7" fill="#0b0614"/>
+<rect x="76" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="83" y="146" width="7" height="7" fill="#ff3860"/>
+<rect x="90" y="146" width="7" height="7" fill="#fff"/>
+<rect x="97" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="104" y="146" width="14" height="7" fill="#ff3860"/>
+<rect x="118" y="146" width="7" height="7" fill="#fff"/>
+<rect x="125" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="132" y="146" width="7" height="7" fill="#ff3860"/>
+<rect x="139" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="76" y="153" width="7" height="7" fill="#0b0614"/>
+<rect x="83" y="153" width="56" height="7" fill="#ff3860"/>
+<rect x="139" y="153" width="7" height="7" fill="#0b0614"/>
+<rect x="76" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="83" y="160" width="7" height="7" fill="#ff3860"/>
+<rect x="90" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="97" y="160" width="7" height="7" fill="#ff3860"/>
+<rect x="104" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="111" y="160" width="7" height="7" fill="#ff3860"/>
+<rect x="118" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="125" y="160" width="14" height="7" fill="#ff3860"/>
+<rect x="139" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="76" y="167" width="7" height="7" fill="#0b0614"/>
+<rect x="83" y="167" width="56" height="7" fill="#ff3860"/>
+<rect x="139" y="167" width="7" height="7" fill="#0b0614"/>
+<rect x="83" y="174" width="14" height="7" fill="#0b0614"/>
+<rect x="97" y="174" width="7" height="7" fill="#ff3860"/>
+<rect x="104" y="174" width="14" height="7" fill="#0b0614"/>
+<rect x="118" y="174" width="7" height="7" fill="#ff3860"/>
+<rect x="125" y="174" width="14" height="7" fill="#0b0614"/></g>
+<text x="111" y="210" class="t" font-size="14" fill="#fff" text-anchor="middle">HALLUCINATION</text>
+<rect x="36" y="222" width="150" height="10" rx="3" fill="#2a1a55"/>
+<rect x="36" y="222" width="150" height="10" rx="3" fill="#ff3860" class="hp" style="animation-delay:0.0s"/>
+<g transform="rotate(-12 111 155)"><text x="111" y="160" class="t ko" font-size="18" fill="#ffd23f" text-anchor="middle" filter="url(#glow)" style="animation-delay:0.0s">DEFEATED</text></g>
+<text x="111" y="270" class="t" font-size="12" fill="#9d8fd8" text-anchor="middle">WEAPON</text>
+<text x="111" y="300" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">faithfulness</text><text x="111" y="320" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">LLM-as-judge</text><text x="111" y="340" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">+ citations</text>
+</g><g>
+<rect x="212" y="70" width="182" height="300" rx="12" fill="#140a3a" stroke="#ff9f1c" stroke-width="2"/>
+<text x="303" y="98" class="t" font-size="13" fill="#ff9f1c" text-anchor="middle">BOSS 2</text>
+<g class="boss" style="animation-delay:0.7s;transform-origin:303px 150px"><rect x="282" y="118" width="7" height="7" fill="#0b0614"/>
+<rect x="317" y="118" width="7" height="7" fill="#0b0614"/>
+<rect x="275" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="282" y="125" width="7" height="7" fill="#ff9f1c"/>
+<rect x="289" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="310" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="317" y="125" width="7" height="7" fill="#ff9f1c"/>
+<rect x="324" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="275" y="132" width="7" height="7" fill="#0b0614"/>
+<rect x="282" y="132" width="14" height="7" fill="#ff9f1c"/>
+<rect x="296" y="132" width="14" height="7" fill="#0b0614"/>
+<rect x="310" y="132" width="14" height="7" fill="#ff9f1c"/>
+<rect x="324" y="132" width="7" height="7" fill="#0b0614"/>
+<rect x="268" y="139" width="7" height="7" fill="#0b0614"/>
+<rect x="275" y="139" width="56" height="7" fill="#ff9f1c"/>
+<rect x="331" y="139" width="7" height="7" fill="#0b0614"/>
+<rect x="268" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="275" y="146" width="7" height="7" fill="#ff9f1c"/>
+<rect x="282" y="146" width="7" height="7" fill="#fff"/>
+<rect x="289" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="296" y="146" width="14" height="7" fill="#ff9f1c"/>
+<rect x="310" y="146" width="7" height="7" fill="#fff"/>
+<rect x="317" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="324" y="146" width="7" height="7" fill="#ff9f1c"/>
+<rect x="331" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="268" y="153" width="7" height="7" fill="#0b0614"/>
+<rect x="275" y="153" width="56" height="7" fill="#ff9f1c"/>
+<rect x="331" y="153" width="7" height="7" fill="#0b0614"/>
+<rect x="268" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="275" y="160" width="7" height="7" fill="#ff9f1c"/>
+<rect x="282" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="289" y="160" width="7" height="7" fill="#ff9f1c"/>
+<rect x="296" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="303" y="160" width="7" height="7" fill="#ff9f1c"/>
+<rect x="310" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="317" y="160" width="14" height="7" fill="#ff9f1c"/>
+<rect x="331" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="268" y="167" width="7" height="7" fill="#0b0614"/>
+<rect x="275" y="167" width="56" height="7" fill="#ff9f1c"/>
+<rect x="331" y="167" width="7" height="7" fill="#0b0614"/>
+<rect x="275" y="174" width="14" height="7" fill="#0b0614"/>
+<rect x="289" y="174" width="7" height="7" fill="#ff9f1c"/>
+<rect x="296" y="174" width="14" height="7" fill="#0b0614"/>
+<rect x="310" y="174" width="7" height="7" fill="#ff9f1c"/>
+<rect x="317" y="174" width="14" height="7" fill="#0b0614"/></g>
+<text x="303" y="210" class="t" font-size="14" fill="#fff" text-anchor="middle">RETRIEVAL MISS</text>
+<rect x="228" y="222" width="150" height="10" rx="3" fill="#2a1a55"/>
+<rect x="228" y="222" width="150" height="10" rx="3" fill="#ff9f1c" class="hp" style="animation-delay:0.7s"/>
+<g transform="rotate(-12 303 155)"><text x="303" y="160" class="t ko" font-size="18" fill="#ffd23f" text-anchor="middle" filter="url(#glow)" style="animation-delay:0.7s">DEFEATED</text></g>
+<text x="303" y="270" class="t" font-size="12" fill="#9d8fd8" text-anchor="middle">WEAPON</text>
+<text x="303" y="300" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">recall@k · MRR</text><text x="303" y="320" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">golden Q&amp;A sets</text><text x="303" y="340" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">chunking A/B</text>
+</g><g>
+<rect x="404" y="70" width="182" height="300" rx="12" fill="#140a3a" stroke="#c77dff" stroke-width="2"/>
+<text x="495" y="98" class="t" font-size="13" fill="#c77dff" text-anchor="middle">BOSS 3</text>
+<g class="boss" style="animation-delay:1.4s;transform-origin:495px 150px"><rect x="474" y="118" width="7" height="7" fill="#0b0614"/>
+<rect x="509" y="118" width="7" height="7" fill="#0b0614"/>
+<rect x="467" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="474" y="125" width="7" height="7" fill="#c77dff"/>
+<rect x="481" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="502" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="509" y="125" width="7" height="7" fill="#c77dff"/>
+<rect x="516" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="467" y="132" width="7" height="7" fill="#0b0614"/>
+<rect x="474" y="132" width="14" height="7" fill="#c77dff"/>
+<rect x="488" y="132" width="14" height="7" fill="#0b0614"/>
+<rect x="502" y="132" width="14" height="7" fill="#c77dff"/>
+<rect x="516" y="132" width="7" height="7" fill="#0b0614"/>
+<rect x="460" y="139" width="7" height="7" fill="#0b0614"/>
+<rect x="467" y="139" width="56" height="7" fill="#c77dff"/>
+<rect x="523" y="139" width="7" height="7" fill="#0b0614"/>
+<rect x="460" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="467" y="146" width="7" height="7" fill="#c77dff"/>
+<rect x="474" y="146" width="7" height="7" fill="#fff"/>
+<rect x="481" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="488" y="146" width="14" height="7" fill="#c77dff"/>
+<rect x="502" y="146" width="7" height="7" fill="#fff"/>
+<rect x="509" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="516" y="146" width="7" height="7" fill="#c77dff"/>
+<rect x="523" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="460" y="153" width="7" height="7" fill="#0b0614"/>
+<rect x="467" y="153" width="56" height="7" fill="#c77dff"/>
+<rect x="523" y="153" width="7" height="7" fill="#0b0614"/>
+<rect x="460" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="467" y="160" width="7" height="7" fill="#c77dff"/>
+<rect x="474" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="481" y="160" width="7" height="7" fill="#c77dff"/>
+<rect x="488" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="495" y="160" width="7" height="7" fill="#c77dff"/>
+<rect x="502" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="509" y="160" width="14" height="7" fill="#c77dff"/>
+<rect x="523" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="460" y="167" width="7" height="7" fill="#0b0614"/>
+<rect x="467" y="167" width="56" height="7" fill="#c77dff"/>
+<rect x="523" y="167" width="7" height="7" fill="#0b0614"/>
+<rect x="467" y="174" width="14" height="7" fill="#0b0614"/>
+<rect x="481" y="174" width="7" height="7" fill="#c77dff"/>
+<rect x="488" y="174" width="14" height="7" fill="#0b0614"/>
+<rect x="502" y="174" width="7" height="7" fill="#c77dff"/>
+<rect x="509" y="174" width="14" height="7" fill="#0b0614"/></g>
+<text x="495" y="210" class="t" font-size="14" fill="#fff" text-anchor="middle">PROMPT INJECTION</text>
+<rect x="420" y="222" width="150" height="10" rx="3" fill="#2a1a55"/>
+<rect x="420" y="222" width="150" height="10" rx="3" fill="#c77dff" class="hp" style="animation-delay:1.4s"/>
+<g transform="rotate(-12 495 155)"><text x="495" y="160" class="t ko" font-size="18" fill="#ffd23f" text-anchor="middle" filter="url(#glow)" style="animation-delay:1.4s">DEFEATED</text></g>
+<text x="495" y="270" class="t" font-size="12" fill="#9d8fd8" text-anchor="middle">WEAPON</text>
+<text x="495" y="300" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">red-team suite</text><text x="495" y="320" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">adversarial</text><text x="495" y="340" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">prompts</text>
+</g><g>
+<rect x="596" y="70" width="182" height="300" rx="12" fill="#140a3a" stroke="#00e5ff" stroke-width="2"/>
+<text x="687" y="98" class="t" font-size="13" fill="#00e5ff" text-anchor="middle">BOSS 4</text>
+<g class="boss" style="animation-delay:2.0999999999999996s;transform-origin:687px 150px"><rect x="666" y="118" width="7" height="7" fill="#0b0614"/>
+<rect x="701" y="118" width="7" height="7" fill="#0b0614"/>
+<rect x="659" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="666" y="125" width="7" height="7" fill="#00e5ff"/>
+<rect x="673" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="694" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="701" y="125" width="7" height="7" fill="#00e5ff"/>
+<rect x="708" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="659" y="132" width="7" height="7" fill="#0b0614"/>
+<rect x="666" y="132" width="14" height="7" fill="#00e5ff"/>
+<rect x="680" y="132" width="14" height="7" fill="#0b0614"/>
+<rect x="694" y="132" width="14" height="7" fill="#00e5ff"/>
+<rect x="708" y="132" width="7" height="7" fill="#0b0614"/>
+<rect x="652" y="139" width="7" height="7" fill="#0b0614"/>
+<rect x="659" y="139" width="56" height="7" fill="#00e5ff"/>
+<rect x="715" y="139" width="7" height="7" fill="#0b0614"/>
+<rect x="652" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="659" y="146" width="7" height="7" fill="#00e5ff"/>
+<rect x="666" y="146" width="7" height="7" fill="#fff"/>
+<rect x="673" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="680" y="146" width="14" height="7" fill="#00e5ff"/>
+<rect x="694" y="146" width="7" height="7" fill="#fff"/>
+<rect x="701" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="708" y="146" width="7" height="7" fill="#00e5ff"/>
+<rect x="715" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="652" y="153" width="7" height="7" fill="#0b0614"/>
+<rect x="659" y="153" width="56" height="7" fill="#00e5ff"/>
+<rect x="715" y="153" width="7" height="7" fill="#0b0614"/>
+<rect x="652" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="659" y="160" width="7" height="7" fill="#00e5ff"/>
+<rect x="666" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="673" y="160" width="7" height="7" fill="#00e5ff"/>
+<rect x="680" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="687" y="160" width="7" height="7" fill="#00e5ff"/>
+<rect x="694" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="701" y="160" width="14" height="7" fill="#00e5ff"/>
+<rect x="715" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="652" y="167" width="7" height="7" fill="#0b0614"/>
+<rect x="659" y="167" width="56" height="7" fill="#00e5ff"/>
+<rect x="715" y="167" width="7" height="7" fill="#0b0614"/>
+<rect x="659" y="174" width="14" height="7" fill="#0b0614"/>
+<rect x="673" y="174" width="7" height="7" fill="#00e5ff"/>
+<rect x="680" y="174" width="14" height="7" fill="#0b0614"/>
+<rect x="694" y="174" width="7" height="7" fill="#00e5ff"/>
+<rect x="701" y="174" width="14" height="7" fill="#0b0614"/></g>
+<text x="687" y="210" class="t" font-size="14" fill="#fff" text-anchor="middle">LATENCY</text>
+<rect x="612" y="222" width="150" height="10" rx="3" fill="#2a1a55"/>
+<rect x="612" y="222" width="150" height="10" rx="3" fill="#00e5ff" class="hp" style="animation-delay:2.0999999999999996s"/>
+<g transform="rotate(-12 687 155)"><text x="687" y="160" class="t ko" font-size="18" fill="#ffd23f" text-anchor="middle" filter="url(#glow)" style="animation-delay:2.0999999999999996s">DEFEATED</text></g>
+<text x="687" y="270" class="t" font-size="12" fill="#9d8fd8" text-anchor="middle">WEAPON</text>
+<text x="687" y="300" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">p95 · TTFT</text><text x="687" y="320" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">tokens / sec</text><text x="687" y="340" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">load tests</text>
+</g><g>
+<rect x="788" y="70" width="182" height="300" rx="12" fill="#140a3a" stroke="#00ff9c" stroke-width="2"/>
+<text x="879" y="98" class="t" font-size="13" fill="#00ff9c" text-anchor="middle">BOSS 5</text>
+<g class="boss" style="animation-delay:2.8s;transform-origin:879px 150px"><rect x="858" y="118" width="7" height="7" fill="#0b0614"/>
+<rect x="893" y="118" width="7" height="7" fill="#0b0614"/>
+<rect x="851" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="858" y="125" width="7" height="7" fill="#00ff9c"/>
+<rect x="865" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="886" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="893" y="125" width="7" height="7" fill="#00ff9c"/>
+<rect x="900" y="125" width="7" height="7" fill="#0b0614"/>
+<rect x="851" y="132" width="7" height="7" fill="#0b0614"/>
+<rect x="858" y="132" width="14" height="7" fill="#00ff9c"/>
+<rect x="872" y="132" width="14" height="7" fill="#0b0614"/>
+<rect x="886" y="132" width="14" height="7" fill="#00ff9c"/>
+<rect x="900" y="132" width="7" height="7" fill="#0b0614"/>
+<rect x="844" y="139" width="7" height="7" fill="#0b0614"/>
+<rect x="851" y="139" width="56" height="7" fill="#00ff9c"/>
+<rect x="907" y="139" width="7" height="7" fill="#0b0614"/>
+<rect x="844" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="851" y="146" width="7" height="7" fill="#00ff9c"/>
+<rect x="858" y="146" width="7" height="7" fill="#fff"/>
+<rect x="865" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="872" y="146" width="14" height="7" fill="#00ff9c"/>
+<rect x="886" y="146" width="7" height="7" fill="#fff"/>
+<rect x="893" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="900" y="146" width="7" height="7" fill="#00ff9c"/>
+<rect x="907" y="146" width="7" height="7" fill="#0b0614"/>
+<rect x="844" y="153" width="7" height="7" fill="#0b0614"/>
+<rect x="851" y="153" width="56" height="7" fill="#00ff9c"/>
+<rect x="907" y="153" width="7" height="7" fill="#0b0614"/>
+<rect x="844" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="851" y="160" width="7" height="7" fill="#00ff9c"/>
+<rect x="858" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="865" y="160" width="7" height="7" fill="#00ff9c"/>
+<rect x="872" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="879" y="160" width="7" height="7" fill="#00ff9c"/>
+<rect x="886" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="893" y="160" width="14" height="7" fill="#00ff9c"/>
+<rect x="907" y="160" width="7" height="7" fill="#0b0614"/>
+<rect x="844" y="167" width="7" height="7" fill="#0b0614"/>
+<rect x="851" y="167" width="56" height="7" fill="#00ff9c"/>
+<rect x="907" y="167" width="7" height="7" fill="#0b0614"/>
+<rect x="851" y="174" width="14" height="7" fill="#0b0614"/>
+<rect x="865" y="174" width="7" height="7" fill="#00ff9c"/>
+<rect x="872" y="174" width="14" height="7" fill="#0b0614"/>
+<rect x="886" y="174" width="7" height="7" fill="#00ff9c"/>
+<rect x="893" y="174" width="14" height="7" fill="#0b0614"/></g>
+<text x="879" y="210" class="t" font-size="14" fill="#fff" text-anchor="middle">REGRESSION</text>
+<rect x="804" y="222" width="150" height="10" rx="3" fill="#2a1a55"/>
+<rect x="804" y="222" width="150" height="10" rx="3" fill="#00ff9c" class="hp" style="animation-delay:2.8s"/>
+<g transform="rotate(-12 879 155)"><text x="879" y="160" class="t ko" font-size="18" fill="#ffd23f" text-anchor="middle" filter="url(#glow)" style="animation-delay:2.8s">DEFEATED</text></g>
+<text x="879" y="270" class="t" font-size="12" fill="#9d8fd8" text-anchor="middle">WEAPON</text>
+<text x="879" y="300" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">eval gate in CI</text><text x="879" y="320" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">fail the build</text><text x="879" y="340" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">on any drop</text>
+</g>
+<text x="500.0" y="392" class="t" font-size="12" fill="#00f0ff" text-anchor="middle">evals run on every prompt / model change · humans review the edge cases</text>
+<rect width="1000" height="400" rx="18" fill="url(#scan)"/>
+</svg>

@@ -1,7 +1,7 @@
-"""Builds the animated SVGs in assets/ (player card, Byte Muncher demo, Glitch Runner demo).
+"""Builds the animated SVGs in assets/ (player card, eval arena, Byte Muncher demo, Glitch Runner demo).
 Run: python scripts/build_assets.py   (no dependencies)
 The hero banner (assets/hero.svg) is hand-written; this script makes the pixel-art ones."""
-import os
+import os, re, sys, json, urllib.request
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
 FONT = "'Courier New', Consolas, 'Liberation Mono', monospace"
@@ -122,18 +122,39 @@ GLOW = '''<filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
 SCAN = '''<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#000" opacity=".22"/></pattern>'''
 
 # ───────────────────────── player card
+def dsa_progress():
+    """(solved, planned) from github.com/ammyCodex/dsa-interview-prep. A problem counts as solved once it has a
+    test_lcN.cpp (tests are written only after a Pass); planned = distinct 'LC N' in plan.txt. None if offline."""
+    hdr = {'User-Agent': 'ammyCodex-profile-build'}
+    if os.environ.get('GITHUB_TOKEN'):
+        hdr['Authorization'] = 'Bearer ' + os.environ['GITHUB_TOKEN']
+    get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers=hdr), timeout=20).read()
+    try:
+        files = [f['name'] for f in json.loads(get('https://api.github.com/repos/ammyCodex/dsa-interview-prep/contents/solutions'))]
+        plan = get('https://raw.githubusercontent.com/ammyCodex/dsa-interview-prep/main/plan.txt').decode()
+    except Exception as e:
+        print('dsa_progress: offline, using fallback:', e)
+        return None
+    solved = {m.group(1) for f in files for m in [re.match(r'test_lc(\d+)', f)] if m}
+    planned = set(re.findall(r'LC (\d+)', plan))
+    return len(solved), max(len(planned), len(solved), 1)
+
 def player_card():
     W, H = 1000, 380
-    bars = [("LLMs · RAG · Agents", 92, '#ff2bd6'), ("PyTorch · Deep Learning", 84, '#b07cff'),
-            ("Cybersecurity", 80, '#00ff9c'), ("Backend · APIs", 82, '#00e5ff'), ("C++ · DSA (grinding)", 68, '#ffd23f')]
+    prog = dsa_progress() or (12, 180)
+    pct = max(3, round(100 * prog[0] / prog[1]))
+    bars = [("LLMs · RAG · Agents", 92, '#ff2bd6', '92'), ("Evals · Guardrails", 88, '#ff9f1c', '88'),
+            ("PyTorch · Deep Learning", 84, '#b07cff', '84'), ("Cybersecurity", 80, '#00ff9c', '80'),
+            ("Backend · APIs", 82, '#00e5ff', '82'), ("C++ · DSA (live)", pct, '#ffd23f', f'{prog[0]}/{prog[1]}')]
     rows = []
-    for i, (label, v, col) in enumerate(bars):
-        y = 168 + i * 38
-        w = 330 * v / 100
+    for i, (label, v, col, shown) in enumerate(bars):
+        y = 160 + i * 32
+        full = 290 if '/' in shown else 330                # leave room for "12/180"
+        w = full * v / 100
         rows.append(f'''<text x="420" y="{y}" class="t s">{label}</text>
-<rect x="640" y="{y - 13}" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
+<rect x="640" y="{y - 13}" width="{full}" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
 <rect x="640" y="{y - 13}" width="{w:.0f}" height="16" rx="3" fill="{col}" filter="url(#glow)" class="bar" style="animation-delay:{.3 + i * .25}s"/>
-<text x="975" y="{y}" class="t s" text-anchor="end" fill="#fff">{v}</text>''')
+<text x="975" y="{y}" class="t s" text-anchor="end" fill="#fff">{shown}</text>''')
     moves = "RAG STRIKE · PORT SCAN · HITL SHIELD · AES-256 CLOAK"
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Player card: Amisha Sharma, AI Engineer">
 <defs>{GLOW}{SCAN}
@@ -163,7 +184,7 @@ def player_card():
 <text x="510" y="98" class="t s" fill="#ff2bd6">// Amisha Sharma</text>
 <text x="420" y="126" class="t s">CLASS <tspan fill="#00f0ff">AI ENGINEER</tspan><tspan dx="22">LVL </tspan><tspan fill="#00f0ff">M.Sc CS</tspan><tspan dx="22">BASE </tspan><tspan fill="#00f0ff">LAS VEGAS</tspan></text>
 {chr(10).join(rows)}
-<text x="420" y="{168 + 5 * 38 + 4}" class="t" font-size="13" fill="#ffd23f">SPECIAL MOVES: {moves}</text>
+<text x="420" y="{160 + 6 * 32 + 2}" class="t" font-size="13" fill="#ffd23f">SPECIAL MOVES: {moves}</text>
 <rect width="{W}" height="{H}" rx="18" fill="url(#scan)" pointer-events="none"/>
 </svg>'''
     write('player-card.svg', svg)
@@ -338,6 +359,67 @@ def runner():
 </svg>'''
     write('glitch-runner.svg', svg)
 
+# ───────────────────────── Eval Arena: how every LLM app gets tested before prod (the method, no made-up scores)
+BOSS = [
+    "..K....K..",
+    ".KBK..KBK.",
+    ".KBBKKBBK.",
+    "KBBBBBBBBK",
+    "KBWKBBWKBK",
+    "KBBBBBBBBK",
+    "KBKBKBKBBK",
+    "KBBBBBBBBK",
+    ".KKBKKBKK.",
+]
+
+def eval_arena():
+    W, H = 1000, 400
+    bosses = [("HALLUCINATION", '#ff3860', ["faithfulness", "LLM-as-judge", "+ citations"]),
+              ("RETRIEVAL MISS", '#ff9f1c', ["recall@k · MRR", "golden Q&amp;A sets", "chunking A/B"]),
+              ("PROMPT INJECTION", '#c77dff', ["red-team suite", "adversarial", "prompts"]),
+              ("LATENCY", '#00e5ff', ["p95 · TTFT", "tokens / sec", "load tests"]),
+              ("REGRESSION", '#00ff9c', ["eval gate in CI", "fail the build", "on any drop"])]
+    cards = []
+    for i, (name, col, weapon) in enumerate(bosses):
+        x, d = 20 + i * 192, i * .7
+        cx = x + 91
+        lines = ''.join(f'<text x="{cx}" y="{300 + k * 20}" class="t" font-size="13" fill="#cfc6ff" text-anchor="middle">{w}</text>'
+                        for k, w in enumerate(weapon))
+        sprite = pixels(BOSS, {'K': '#0b0614', 'B': col, 'W': '#fff'}, 7, cx - 35, 118)
+        cards.append(f'''<g>
+<rect x="{x}" y="70" width="182" height="300" rx="12" fill="#140a3a" stroke="{col}" stroke-width="2"/>
+<text x="{cx}" y="98" class="t" font-size="13" fill="{col}" text-anchor="middle">BOSS {i + 1}</text>
+<g class="boss" style="animation-delay:{d}s;transform-origin:{cx}px 150px">{sprite}</g>
+<text x="{cx}" y="210" class="t" font-size="14" fill="#fff" text-anchor="middle">{name}</text>
+<rect x="{x + 16}" y="222" width="150" height="10" rx="3" fill="#2a1a55"/>
+<rect x="{x + 16}" y="222" width="150" height="10" rx="3" fill="{col}" class="hp" style="animation-delay:{d}s"/>
+<g transform="rotate(-12 {cx} 155)"><text x="{cx}" y="160" class="t ko" font-size="18" fill="#ffd23f" text-anchor="middle" filter="url(#glow)" style="animation-delay:{d}s">DEFEATED</text></g>
+<text x="{cx}" y="270" class="t" font-size="12" fill="#9d8fd8" text-anchor="middle">WEAPON</text>
+{lines}
+</g>''')
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Eval Arena: five failure modes every LLM app is tested against, and how">
+<defs>{GLOW}{SCAN}<style>
+.t{{font-family:{FONT};font-weight:700}}
+.hp{{transform-box:fill-box;transform-origin:left;animation:hp 9s ease-in infinite}}
+@keyframes hp{{0%,15%{{transform:scaleX(1)}}40%,92%{{transform:scaleX(0)}}100%{{transform:scaleX(1)}}}}
+.boss{{animation:boss 9s infinite}}
+@keyframes boss{{0%,18%{{transform:none;opacity:1}}21%{{transform:translateX(-4px)}}25%{{transform:translateX(4px)}}29%{{transform:translateX(-3px)}}33%{{transform:translateX(3px)}}40%,92%{{transform:scale(.85);opacity:.25}}100%{{transform:none;opacity:1}}}}
+.ko{{opacity:0;animation:ko 9s steps(1) infinite}}
+@keyframes ko{{42%{{opacity:1}}92%{{opacity:0}}}}
+.blink{{animation:blink 1s steps(1) infinite}}@keyframes blink{{50%{{opacity:0}}}}
+</style></defs>
+<rect width="{W}" height="{H}" rx="18" fill="#0d0221"/>
+<text x="24" y="46" class="t" font-size="22" fill="#ff2bd6" filter="url(#glow)">⚔ EVAL ARENA</text>
+<text x="{W - 24}" y="46" class="t blink" font-size="14" fill="#ffd23f" text-anchor="end">NO SHIP UNTIL ALL BOSSES FALL</text>
+{''.join(cards)}
+<text x="{W / 2}" y="392" class="t" font-size="12" fill="#00f0ff" text-anchor="middle">evals run on every prompt / model change · humans review the edge cases</text>
+<rect width="{W}" height="{H}" rx="18" fill="url(#scan)"/>
+</svg>"""
+    write('eval-arena.svg', svg)
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    player_card(); muncher(); runner()
+    if sys.argv[1:] == ['card']:
+        player_card()                              # the daily workflow only refreshes the live card
+    else:
+        player_card(); eval_arena(); muncher(); runner()

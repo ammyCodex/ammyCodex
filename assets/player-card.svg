@@ -129,26 +129,30 @@
 <text x="420" y="98" class="t h">AMMY</text>
 <text x="510" y="98" class="t s" fill="#ff2bd6">// Amisha Sharma</text>
 <text x="420" y="126" class="t s">CLASS <tspan fill="#00f0ff">AI ENGINEER</tspan><tspan dx="22">LVL </tspan><tspan fill="#00f0ff">M.Sc CS</tspan><tspan dx="22">BASE </tspan><tspan fill="#00f0ff">LAS VEGAS</tspan></text>
-<text x="420" y="168" class="t s">LLMs · RAG · Agents</text>
-<rect x="640" y="155" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
-<rect x="640" y="155" width="304" height="16" rx="3" fill="#ff2bd6" filter="url(#glow)" class="bar" style="animation-delay:0.3s"/>
-<text x="975" y="168" class="t s" text-anchor="end" fill="#fff">92</text>
-<text x="420" y="206" class="t s">PyTorch · Deep Learning</text>
-<rect x="640" y="193" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
-<rect x="640" y="193" width="277" height="16" rx="3" fill="#b07cff" filter="url(#glow)" class="bar" style="animation-delay:0.55s"/>
-<text x="975" y="206" class="t s" text-anchor="end" fill="#fff">84</text>
-<text x="420" y="244" class="t s">Cybersecurity</text>
-<rect x="640" y="231" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
-<rect x="640" y="231" width="264" height="16" rx="3" fill="#00ff9c" filter="url(#glow)" class="bar" style="animation-delay:0.8s"/>
-<text x="975" y="244" class="t s" text-anchor="end" fill="#fff">80</text>
-<text x="420" y="282" class="t s">Backend · APIs</text>
-<rect x="640" y="269" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
-<rect x="640" y="269" width="271" height="16" rx="3" fill="#00e5ff" filter="url(#glow)" class="bar" style="animation-delay:1.05s"/>
-<text x="975" y="282" class="t s" text-anchor="end" fill="#fff">82</text>
-<text x="420" y="320" class="t s">C++ · DSA (grinding)</text>
-<rect x="640" y="307" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
-<rect x="640" y="307" width="224" height="16" rx="3" fill="#ffd23f" filter="url(#glow)" class="bar" style="animation-delay:1.3s"/>
-<text x="975" y="320" class="t s" text-anchor="end" fill="#fff">68</text>
-<text x="420" y="362" class="t" font-size="13" fill="#ffd23f">SPECIAL MOVES: RAG STRIKE · PORT SCAN · HITL SHIELD · AES-256 CLOAK</text>
+<text x="420" y="160" class="t s">LLMs · RAG · Agents</text>
+<rect x="640" y="147" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
+<rect x="640" y="147" width="304" height="16" rx="3" fill="#ff2bd6" filter="url(#glow)" class="bar" style="animation-delay:0.3s"/>
+<text x="975" y="160" class="t s" text-anchor="end" fill="#fff">92</text>
+<text x="420" y="192" class="t s">Evals · Guardrails</text>
+<rect x="640" y="179" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
+<rect x="640" y="179" width="290" height="16" rx="3" fill="#ff9f1c" filter="url(#glow)" class="bar" style="animation-delay:0.55s"/>
+<text x="975" y="192" class="t s" text-anchor="end" fill="#fff">88</text>
+<text x="420" y="224" class="t s">PyTorch · Deep Learning</text>
+<rect x="640" y="211" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
+<rect x="640" y="211" width="277" height="16" rx="3" fill="#b07cff" filter="url(#glow)" class="bar" style="animation-delay:0.8s"/>
+<text x="975" y="224" class="t s" text-anchor="end" fill="#fff">84</text>
+<text x="420" y="256" class="t s">Cybersecurity</text>
+<rect x="640" y="243" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
+<rect x="640" y="243" width="264" height="16" rx="3" fill="#00ff9c" filter="url(#glow)" class="bar" style="animation-delay:1.05s"/>
+<text x="975" y="256" class="t s" text-anchor="end" fill="#fff">80</text>
+<text x="420" y="288" class="t s">Backend · APIs</text>
+<rect x="640" y="275" width="330" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
+<rect x="640" y="275" width="271" height="16" rx="3" fill="#00e5ff" filter="url(#glow)" class="bar" style="animation-delay:1.3s"/>
+<text x="975" y="288" class="t s" text-anchor="end" fill="#fff">82</text>
+<text x="420" y="320" class="t s">C++ · DSA (live)</text>
+<rect x="640" y="307" width="290" height="16" rx="3" fill="#1b1036" stroke="#3a2a6e"/>
+<rect x="640" y="307" width="20" height="16" rx="3" fill="#ffd23f" filter="url(#glow)" class="bar" style="animation-delay:1.55s"/>
+<text x="975" y="320" class="t s" text-anchor="end" fill="#fff">12/162</text>
+<text x="420" y="354" class="t" font-size="13" fill="#ffd23f">SPECIAL MOVES: RAG STRIKE · PORT SCAN · HITL SHIELD · AES-256 CLOAK</text>
 <rect width="1000" height="380" rx="18" fill="url(#scan)" pointer-events="none"/>
 </svg>
