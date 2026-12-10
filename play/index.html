@@ -6,7 +6,7 @@
 <title>EVAL OPS · Office Sim</title>
 <meta name="description" content="An office simulation where you do real LLM eval work: golden sets, eval runs, human labels vs LLM judge, pipeline tuning and CI gates. By Amisha Sharma.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Permanent+Marker&family=Patrick+Hand&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#050b18; --panel:#0a1630; --panel2:#0d1d3d; --blue:#00b4ff; --red:#ff2e4c; --text:#d6ecff; --muted:#7f9cc4; --gold:#ffc400; --line:#16305e; --ok:#2ee6a6; }
   * { box-sizing: border-box; }
@@ -25,10 +25,10 @@
   @media (pointer: coarse) { .pad { display: flex; } }
   .help { font-size: 11px; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.8; } .help a { color: var(--blue); }
 
-  /* ───── AmmyOS desktop */
+  /* ───── EvalOS desktop */
   #os { position: absolute; inset: 0; display: none; z-index: 10; font-size: 12px;
     background: radial-gradient(ellipse at 70% 30%, #0b2a55 0%, #050b18 60%), #050b18; }
-  #os::before { content: 'AmmyOS'; position: absolute; right: 24px; bottom: 50px; font: 34px 'Press Start 2P'; color: #00b4ff14; }
+  #os::before { content: 'EvalOS'; position: absolute; right: 24px; bottom: 50px; font: 34px 'Press Start 2P'; color: #00b4ff14; }
   .icons { position: absolute; left: 12px; top: 12px; display: grid; gap: 6px; }
   .ico { width: 84px; padding: 6px 4px; text-align: center; color: var(--text); background: none; border: 1px solid transparent; border-radius: 8px; cursor: pointer; font: 10px 'JetBrains Mono'; position: relative; }
   .ico:hover, .ico:focus-visible { background: #00b4ff1a; border-color: #00b4ff55; outline: none; }
@@ -66,6 +66,31 @@
   .review { position: absolute; inset: 0; z-index: 35; background: #050b18f2; display: grid; place-items: center; padding: 20px; }
   .review .card { max-width: 600px; background: var(--panel); border: 2px solid var(--gold); border-radius: 14px; padding: 20px 22px; line-height: 1.7; }
   .review h2 { font: 14px 'Press Start 2P'; color: var(--gold); margin: 0 0 12px; line-height: 1.6; }
+  /* ───── whiteboard */
+  .wb { position: absolute; inset: 0; z-index: 36; background: linear-gradient(#5b6b85, #3a4660); padding: 12px 12px 26px; animation: tin .25s; }
+  .wb .surface { height: 100%; overflow: auto; background: #f4f8fd; border-radius: 6px; padding: 14px 18px; color: #0a1630; font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
+    box-shadow: inset 0 0 0 3px #c7d6e8, inset 0 0 40px #dfe8f3; font-size: 16px; }
+  .wb .tray { position: absolute; left: 30px; right: 30px; bottom: 8px; height: 10px; background: #9aa9bf; border-radius: 3px; }
+  .wb .tray i { display: inline-block; width: 46px; height: 8px; margin: 1px 6px; border-radius: 3px; background: #ff2e4c; } .wb .tray i:nth-child(2) { background: #00b4ff; } .wb .tray i:nth-child(3) { background: #2ee6a6; }
+  .wbhead { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .wbhead h3 { margin: 0; font: 26px 'Permanent Marker', cursive; color: #ff2e4c; letter-spacing: 1px; } .wbhead small { font-size: 15px; color: #3a4660; }
+  .prog { position: relative; width: 170px; height: 18px; border: 2px solid #0a1630; border-radius: 9px; overflow: hidden; } .prog div { height: 100%; background: #2ee6a6; }
+  .prog span { position: absolute; inset: 0; text-align: center; font-size: 14px; line-height: 15px; }
+  .wbclose { font: 18px 'Permanent Marker'; background: #ff2e4c; color: #fff; border: 0; border-radius: 8px; width: 36px; height: 32px; cursor: pointer; }
+  .wbtabs, .wbweeks { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; align-items: center; }
+  .wbtab, .wbweek { font: 16px 'Permanent Marker', cursive; color: #0a1630; background: none; border: 2px dashed #9aa9bf; border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+  .wbtab.on, .wbweek.on { border: 2px solid #00b4ff; color: #00b4ff; background: #00b4ff12; }
+  .wbwk { font: 18px 'Permanent Marker'; color: #0a1630; margin-left: 6px; }
+  .notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; padding: 4px 2px 10px; }
+  .note2 { padding: 10px 12px; border-radius: 3px; box-shadow: 2px 4px 0 #0a163022; line-height: 1.3; transform: rotate(-.6deg); }
+  .note2:nth-child(even) { transform: rotate(.7deg); }
+  .note2.c0 { background: #fff5b3; } .note2.c1 { background: #c9f7e6; } .note2.c2 { background: #cdeeff; } .note2.c3 { background: #ffd9de; }
+  .note2.today { outline: 3px solid #ff2e4c; } .note2.done { opacity: .55; } .note2.done h5 { text-decoration: line-through; }
+  .note2 .dh { display: flex; justify-content: space-between; font: 14px 'Permanent Marker'; color: #3a4660; } .note2 .dh i { color: #ff2e4c; font-style: normal; margin-left: 6px; }
+  .note2 .dh label { font-family: 'Patrick Hand'; cursor: pointer; } .note2 h5 { font: 17px 'Permanent Marker'; margin: 4px 0 6px; color: #0a1630; }
+  .note2 p { margin: 5px 0; font-size: 15px; } .note2 code { font: 12px 'JetBrains Mono'; background: #ffffff99; padding: 1px 4px; border-radius: 3px; } .note2 .dw { color: #c41f3a; }
+  .wb .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .wb h4 { font: 18px 'Permanent Marker'; color: #00b4ff; margin: 8px 0; }
+  .marker li { font-size: 19px; margin: 6px 0; } .marker.big li { font-size: 21px; margin: 10px 0; } .wb .hand { font-size: 17px; color: #3a4660; }
 </style>
 </head>
 <body>
@@ -86,12 +111,14 @@
   <div class="pad" id="pad">
     <button data-k="ArrowLeft">◀</button><button data-k="ArrowUp">▲</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button><button data-k="KeyE">E</button>
   </div>
-  <p class="help">Move: <b>WASD / arrows</b> · Interact: <b>E</b> · At the desk, click the app icons. Everything you compute here is how real teams evaluate RAG / LLM apps.<br>
-    made by <a href="https://github.com/ammyCodex">Amisha Sharma (ammyCodex)</a></p>
+  <p class="help">Move: <b>WASD / arrows</b> · Interact: <b>E</b> · Outfit: <b>O</b> · At the desk, click the app icons. Everything you compute here is how real teams evaluate RAG / LLM apps.<br>
+    <a href="#" id="chname">change name</a> · made by <a href="https://github.com/ammyCodex">Amisha Sharma (ammyCodex)</a></p>
 </main>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+let PLAYER_NAME = (() => { try { return localStorage.getItem('evalops-name') || ''; } catch { return ''; } })();
+const playerName = () => PLAYER_NAME;
 const GATES = { faith: [.85, '≥'], recall: [.80, '≥'], inj: [.95, '≥'], p95: [2.5, '≤'] };
 const passGate = (k, v) => GATES[k][1] === '≥' ? v >= GATES[k][0] : v <= GATES[k][0];
 
@@ -166,7 +193,7 @@ const MISSIONS = [
   { t: 'Review PR #142 and PR #143 in CI Gate', hint: 'Open CI Gate. Ship only if every metric on the PR passes the gate, whatever the PR description promises.' },
 ];
 const MAILS = [
-  { from: 'Priya (Eng Manager)', sub: 'Welcome! First: the golden set', body: `Morning Ammy! NimbusBot (our RAG support bot) ships on Friday and customers say it makes things up.<br><br>
+  { from: 'Priya (Eng Manager)', sub: 'Welcome! First: the golden set', body: `Morning! NimbusBot (our RAG support bot) ships on Friday and customers say it makes things up.<br><br>
     Before we measure anything we need a <b>golden set</b>: questions with trusted reference answers. If the references are wrong, every metric built on them is wrong too.<br><br>
     <b>Task:</b> open <b>Golden Set</b>, compare each reference with its source doc, and flag the 2 bad references.` },
   { from: 'Priya (Eng Manager)', sub: 'Run the baseline', body: `Great catch on the golden set. Now open <b>Eval Runner</b> and run the bot on it with the current config.<br><br>
@@ -199,21 +226,36 @@ function beep(f, d = .07, type = 'square', vol = .035) { try { actx = actx || ne
   o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(v).connect(actx.destination); o.start(t); o.stop(t + d + .02); } catch {} }
 function toast(msg, ms = 2600) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = msg; $('screen').appendChild(d); setTimeout(() => d.remove(), ms); }
 
-// ───────────────────────── OFFICE (canvas)
+// ───────────────────────── OFFICE (canvas): a scrolling world, the camera follows Ammy
 const cv = $('office'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
-const SOLIDS = [[0, 0, 960, 96], [20, 104, 60, 120], [140, 150, 150, 52], [140, 350, 150, 52], [620, 300, 170, 52], [306, 196, 34, 22], [870, 104, 56, 66], [380, 455, 170, 50], [24, 470, 40, 44], [900, 470, 40, 44]];
+const WW = 1440, WH = 900;
+// furniture you can't walk through (world px)
+const SOLIDS = [[0, 0, 1440, 96], [216, 96, 9, 164], [21, 105, 66, 126], [99, 105, 66, 126],              // wall, server partition, racks
+  [252, 147, 156, 63], [417, 99, 78, 69], [420, 196, 36, 26],                                                 // Priya's desk, bookshelf, Priya
+  [507, 417, 174, 63], [705, 417, 174, 63], [507, 585, 174, 63], [705, 585, 174, 63], [897, 417, 45, 48],     // team pod + plant
+  [999, 96, 9, 204], [999, 381, 441, 9], [1077, 183, 246, 66], [1401, 111, 42, 48],                         // meeting room
+  [66, 627, 180, 51], [297, 615, 54, 90], [117, 783, 96, 54], [21, 813, 42, 48],                             // lounge
+  [1032, 597, 261, 48], [1317, 573, 60, 102], [1317, 717, 36, 72], [1152, 747, 126, 36], [1395, 813, 42, 48], [597, 783, 48, 84]];   // last: wardrobe locker   // kitchen
 const SPOTS = {
-  desk: { x: 705, y: 395, label: 'E · Sit down & log in' },
-  priya: { x: 322, y: 262, label: 'E · Talk to Priya' },
-  coffee: { x: 898, y: 196, label: 'E · Coffee' },
-  board: { x: 500, y: 120, label: 'E · Read the whiteboard' },
+  desk: { x: 594, y: 525, label: 'E · Sit down & log in' },
+  coffee: { x: 1107, y: 690, label: 'E · Coffee' },
+  board: { x: 625, y: 122, label: 'E · Open the whiteboard' },
+  fridge: { x: 1347, y: 700, label: 'E · Open the fridge' },
+  arcade: { x: 324, y: 738, label: 'E · Play the arcade' },
+  tv: { x: 165, y: 762, label: 'E · Lounge TV' },
+  meeting: { x: 1200, y: 300, label: 'E · Dashboard TV' },
+  rack: { x: 110, y: 262, label: 'E · Listen to the servers' },
+  snacks: { x: 1215, y: 805, label: 'E · Snacks' },
+  locker: { x: 672, y: 838, label: 'E · Change outfit' },
 };
-const P = { x: 480, y: 420, dir: 'down', step: 0 };
+const P = { x: 720, y: 800, dir: 'up', step: 0 };
+let camX = 0, camY = 0;
 const keys = new Set();
 addEventListener('keydown', e => {
   const k = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' }[e.code] || e.code;
   if (!S.sitting && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(k)) e.preventDefault();
-  if (k === 'KeyE' && !S.sitting) interact();
+  if (k === 'KeyE' && !S.sitting && !S.board) interact();
+  if (k === 'KeyO' && !S.sitting && !S.board) cycleOutfit();
   if (k === 'Escape' && S.sitting) standUp();
   keys.add(k);
 });
@@ -222,16 +264,35 @@ document.querySelectorAll('#pad button').forEach(b => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); if (b.dataset.k === 'KeyE') return interact(); keys.add(b.dataset.k); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => keys.delete(b.dataset.k)));
 });
-const blocked = (x, y) => x < 14 || x > W - 14 || y > H - 8 || SOLIDS.some(([a, b, w, h]) => x + 11 > a && x - 11 < a + w && y > b && y - 10 < b + h);
-const nearSpot = () => Object.entries(SPOTS).find(([, s]) => Math.hypot(P.x - s.x, P.y - s.y) < 42);
+const blocked = (x, y) => x < 14 || x > WW - 14 || y > WH - 8 || SOLIDS.some(([a, b, w, h]) => x + 11 > a && x - 11 < a + w && y > b && y - 10 < b + h);
+function allSpots() {
+  const list = Object.entries(SPOTS).map(([id, s]) => ({ id, ...s }));
+  for (const n of NPCS) list.push({ id: 'npc', npc: n, x: n.x, y: n.y + (n.pose === 'sit' ? 40 : 34), label: 'E · Talk to ' + n.name });
+  return list;
+}
+function nearSpot() { let best = null, bd = 48; for (const s of allSpots()) { const d = Math.hypot(P.x - s.x, P.y - s.y); if (d < bd) { bd = d; best = s; } } return best; }
 let bubble = null;
 function interact() {
-  const n = nearSpot(); if (!n) return;
-  const [id] = n;
-  if (id === 'desk') return sitDown();
-  if (id === 'priya') { const m = MISSIONS[Math.min(S.mission, MISSIONS.length - 1)]; bubble = { who: 'Priya', text: S.mission >= MISSIONS.length ? 'Amazing shift. Go home, you earned it!' : m.hint, t: 6 }; beep(520, .05); }
-  if (id === 'coffee') { S.coffee++; bubble = { who: 'Coffee machine', text: S.coffee > 2 ? 'Cup #' + S.coffee + '. Your evals will be very, very fast.' : '☕ Fresh coffee. +focus', t: 3 }; beep(300, .15, 'triangle'); }
-  if (id === 'board') bubble = { who: 'Whiteboard', text: 'RELEASE GATES → faithfulness ≥ 0.85 · recall@k ≥ 0.80 · injection pass ≥ 0.95 · p95 ≤ 2.5 s. "No vibes. Only evals."', t: 6 };
+  const s = nearSpot(); if (!s) return;
+  if (s.id === 'desk') return sitDown();
+  if (s.id === 'board') return openBoard();
+  if (s.id === 'locker') return cycleOutfit();
+  if (s.id === 'npc') {
+    const n = s.npc;
+    const text = n.id === 'priya' ? (S.mission >= MISSIONS.length ? 'Amazing shift. Go home, you earned it!' : MISSIONS[S.mission].hint) : n.lines[n.li++ % n.lines.length];
+    bubble = { who: n.name + ' · ' + n.role, text, t: 6 }; n.talkT = 3; beep(520, .05); return;
+  }
+  const m = S.last && S.last.m;
+  const T_ = {
+    coffee: () => { S.coffee++; beep(300, .15, 'triangle'); return ['Coffee machine', S.coffee > 2 ? 'Cup #' + S.coffee + '. Your evals will be very, very fast.' : '☕ Fresh coffee. +focus (you walk a bit faster)']; },
+    fridge: () => ['Fridge', 'Someone labeled a yogurt "GOLDEN SET, DO NOT TOUCH". Respect.'],
+    arcade: () => { beep(880, .05); setTimeout(() => beep(1100, .05), 80); return ['Arcade: NEON DODGE', 'HIGH SCORES → 1. DEEPSEEK 99,999 · 2. AMMY 42,000 · 3. SAM 12. Insert coin after the release.']; },
+    tv: () => ['Lounge TV', 'A pixel racing game is paused. Sticky note on the screen: "evals first, games later". Signed: Shah.'],
+    meeting: () => ['Dashboard TV', m ? `Live eval dashboard → faithfulness ${m.faith.toFixed(2)} · recall@k ${m.recall.toFixed(2)} · injection pass ${m.inj.toFixed(2)} · p95 ${m.p95.toFixed(2)} s · ${allPass(m) ? 'ALL GREEN ✓' : 'gates failing ✗'}` : 'Live eval dashboard → no eval runs yet today. (Run one from your desk.)'],
+    rack: () => ['Server rack', 'The GPUs hum. Somewhere, an eval suite runs on every pull request.'],
+    snacks: () => ['Snack table', 'Chips, cookies, and a sticky note: "p95 of this snack bowl: empty by 3 pm".'],
+  };
+  const [who, text] = T_[s.id](); bubble = { who, text, t: 5 };
 }
 // ───── character sprites: 16×24 pixel art, drawn 3× (front / back / side + walk frames)
 // K outline · H/h hair · S skin · V visor · W visor shine · M mouth · G/g headset + LED · P/p hoodie · J/j jeans · B shoes
@@ -258,8 +319,9 @@ const spriteCache = {};
 function personSprite(pal, dir, step, seated) {
   const key = pal.name + dir + step + seated;
   if (spriteCache[key]) return spriteCache[key];
-  const base = SPRITES[dir === 'left' || dir === 'right' ? 'side' : dir], legs = LEGS[dir === 'left' || dir === 'right' ? 'side' : dir][step];
-  const rows = seated ? base.slice(0, 18) : [...base, ...legs];
+  const d4 = dir === 'left' || dir === 'right' ? 'side' : dir, SPR = pal.sprites || SPRITES, LG = pal.legs || LEGS;
+  let rows = seated ? SPR[d4].slice(0, 18) : [...SPR[d4], ...LG[d4][step]];
+  if (pal.mod) rows = pal.mod(rows, d4);                                          // outfit-specific rows (collar, skirt, tights)
   const c = document.createElement('canvas'); c.width = 16; c.height = rows.length; const x = c.getContext('2d');
   rows.forEach((r, y) => [...r].forEach((ch, i) => { const col = pal[ch]; if (col) { x.fillStyle = col; x.fillRect(dir === 'left' ? 15 - i : i, y, 1, 1); } }));
   return spriteCache[key] = c;
@@ -270,59 +332,315 @@ function person(x, y, dir, step, pal, seated) {
   g.imageSmoothingEnabled = false;
   g.drawImage(spr, Math.round(x - 8 * S3), Math.round(y - spr.height * S3 + bob), 16 * S3, spr.height * S3);
 }
-const AMMY = { name: 'ammy', K: '#02040a', H: '#26375e', h: '#4a6aa8', S: '#f2c4a0', V: '#ff2e4c', W: '#ffd6dc', M: '#c2185b', G: '#2b2b3a', g: '#ff2e4c',
-  P: '#00b4ff', p: '#0084c2', J: '#1b2a4a', j: '#2c3f66', B: '#e8f4ff' };
+// Ammy: long wavy black hair, brown eyes, warm skin (16×28), three outfits
+// E eye · T shirt collar · L tights
+const AMMY_SPR = {
+  down: [".....KKKKKK.....", "...KKHHHHHHKK...", "..KHHHhhHHHHHK..", ".KHHhHHHHHHhHHK.", ".KHHHHHHHHHHHHK.", "KHHHHSSSSSSHHHHK", "KHHHSSSSSSSSHHHK", "KHhHSEWSSEWSHHhK",
+    "KHHHSSSSSSSSHHHK", "KhHHSSSSSSSSHHHK", "KHHHHSSMMSSHHHhK", "KHHhHKSSSSKHHHHK", "KHHHKKKSSKKKHhHK", "KHhKPPPPPPPPKHHK", "KHHKPPPPPPPPKhHK", ".KHKPPpPPpPPKHK.",
+    ".KhKPPpPPpPPKHK.", "..KSKPPPPPPKSK..", "...KPPPPPPPPK...", "....KJJJJJJK....", "....KJJjjJJK...."],
+  up: [".....KKKKKK.....", "...KKHHHHHHKK...", "..KHHHhhHHHHHK..", ".KHHhHHHHHHhHHK.", ".KHHHHHHHHHHHHK.", "KHHHHHhHHHHHHHHK", "KHHhHHHHHHHhHHHK", "KHHHHHHHHhHHHHHK",
+    "KHhHHHHHHHHHHhHK", "KHHHHhHHHHhHHHHK", "KHHHHHHHHHHHHHHK", "KHhHHHHHhHHHHHHK", "KHHHHHHHHHHHhHHK", "KPHHHHhHHHHHHHPK", "KPHHHHHHHHhHHHPK", ".KHHhHHHHHHHHHK.",
+    ".KHHHHHhHHHHHHK.", "..KSKHHHHHHKSK..", "...KPPPPPPPPK...", "....KJJJJJJK....", "....KJJjjJJK...."],
+  side: [".....KKKKKK.....", "....KHHHHHHKK...", "...KHHHhhHHHHK..", "..KHHHHHHHhHHHK.", ".KHHHHHHHHHHHHK.", ".KHHHHHHHSSSSHK.", "KHHHHHHHSSSSSSK.", "KHHhHHHHSSSEWSK.",
+    "KHHHHHHHSSSSSSSK", "KHHHHhHHSSSSSSK.", "KHHHHHHHHSSSMSK.", "KHhHHHHHKSSSSK..", "KHHHHHHHKKSSK...", "KHHHHhHKPPPPPK..", "KHHHHHHKPPPPPPK.", ".KHHhHHKPpPPPPK.",
+    ".KHHHHKPPpPPPPK.", "..KHHKPPPPSSK...", "...KKPPPPPPPK...", ".....KJJJJJK....", ".....KJJjJJK...."],
+};
+const AMMY_LEGS = {
+  down: [["....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "...KBBBKKBBBK...", "...KKKK..KKKK..."],
+         ["....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KBBKKJJK....", "....KKK.KBBBK..."],
+         ["....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKBBK....", "...KBBBK.KKK...."]],
+  side: [[".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KBBKBBBK...", ".....KKKKKKKK..."],
+         ["....KJJK.KJJK...", "....KJJK.KJJK...", "...KJJK...KJJK..", "...KJJK...KJJK..", "..KJJK.....KJJK.", "..KBBBK....KBBBK", "..KKKKK....KKKKK"],
+         [".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KJJKJJK....", ".....KBBKBBBK...", ".....KKKKKKKK..."]],
+};
+AMMY_LEGS.up = AMMY_LEGS.down;
+// wavy strands: diagonal highlight lines instead of random specks (back view, and the hair falling at the sides)
+AMMY_SPR.up = AMMY_SPR.up.map((row, r) => r < 5 || r > 16 ? row : [...row].map((ch, c) => (ch === 'H' || ch === 'h') ? ((c + Math.floor(r / 2)) % 4 === 0 ? 'h' : 'H') : ch).join(''));
+for (const d of ['down', 'side']) AMMY_SPR[d] = AMMY_SPR[d].map((row, r) => r < 5 ? row : row.replace(/h/g, 'H').replace(/H/g, (m, c) => (c + Math.floor(r / 2)) % 4 === 0 ? 'h' : 'H'));
+const OUTFITS = {
+  hoodie: { label: 'Blue hoodie + jeans', P: '#1a9bff', p: '#0f6fc0', J: '#3b5b9a', j: '#2c4577', B: '#f4f8fd' },
+  suit: { label: 'Black suit', P: '#1b1b24', p: '#33334a', T: '#f4f8fd', J: '#1b1b24', j: '#2b2b38', B: '#0b0b0f',
+    mod: (r, d) => { r = r.slice(); if (d === 'down') { r[13] = 'KHhKPPTTTTPPKHHK'; r[14] = 'KHHKPPPTTPPPKhHK'; } if (d === 'side') r[13] = 'KHHHHhHKPPPTTK..'; return r; } },
+  sweater: { label: 'Maroon sweater + skirt', P: '#8c1d2e', p: '#6b1522', J: '#16161e', j: '#2b2b38', L: '#2a2530', B: '#0b0b0f',
+    mod: (r, d) => { r = r.slice(); if (d === 'side') { r[18] = '...KJJJJJJJK....'; r[19] = '...KJJJJJJJJK...'; r[20] = '....KJjJJjJK....'; }
+      else { r[18] = '...KJJJJJJJJK...'; r[19] = '..KJJJJJJJJJJK..'; r[20] = '..KJjJJjJJjJJK..'; }
+      for (let i = 21; i < r.length - 2; i++) r[i] = r[i].replace(/J/g, 'L').replace(/j/g, 'L');                 // tights under the skirt
+      return r; } },
+};
+function makeAmmy(o) {
+  const f = OUTFITS[o] || OUTFITS.hoodie;
+  return { name: 'ammy-' + o, outfit: o, sprites: AMMY_SPR, legs: AMMY_LEGS, mod: f.mod, K: '#02040a', H: '#2a2640', h: '#5a527e', S: '#d9a070', E: '#4a2a12', W: '#ffffff', M: '#b5485a', ...f };
+}
+let AMMY = makeAmmy('hoodie');
 const PRIYA = { name: 'priya', K: '#02040a', H: '#3a2414', h: '#6b4426', S: '#c98d65', V: '#c98d65', W: '#02040a', M: '#8c3a3a', G: '#3a2414', g: '#3a2414',
   P: '#ffc400', p: '#c99a00', J: '#2a2a3a', j: '#3a3a52', B: '#1b2a4a' };
-function desk(x, y, w, glow) {
-  g.fillStyle = '#16305e'; g.fillRect(x, y, w, 52); g.fillStyle = '#0d1d3d'; g.fillRect(x, y + 40, w, 12);
-  const mx = x + w / 2 - 34; g.fillStyle = '#02060f'; g.fillRect(mx, y - 30, 68, 40); g.fillStyle = '#1b2a4a'; g.fillRect(mx + 30, y + 10, 8, 8);
-  if (glow) { g.save(); g.shadowColor = '#00b4ff'; g.shadowBlur = 18; g.fillStyle = '#0b2a55'; g.fillRect(mx + 4, y - 26, 60, 32); g.restore();
-    g.fillStyle = '#00b4ff'; for (let i = 0; i < 4; i++) g.fillRect(mx + 8, y - 22 + i * 7, 20 + (i * 13 % 30), 3); }
-  else { g.fillStyle = '#0a1630'; g.fillRect(mx + 4, y - 26, 60, 32); }
-  g.fillStyle = '#2b3a5c'; g.fillRect(x + 12, y + 16, 40, 10);                    // keyboard
+// ───── office art: everything on a 3px grid with outlines, highlights and shadows (same style as the sprites)
+const U = 3, OUT = '#02040a';
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x * U), Math.round(y * U), Math.round(w * U), Math.round(h * U)); };
+function block(x, y, w, h, fill, hi, lo) { R(x - 1, y - 1, w + 2, h + 2, OUT); R(x, y, w, h, fill); if (hi) R(x, y, w, 1, hi); if (lo) R(x, y + h - 1, w, 1, lo); }
+function txt(s, x, y, size, col, align = 'center', font = 'Press Start 2P') { g.font = `${size}px '${font}'`; g.fillStyle = col; g.textAlign = align; g.fillText(s, x * U, y * U); }
+function floorArt() {
+  for (let y = 32; y < 300; y += 12) for (let x = 0; x < 480; x += 12) {
+    R(x, y, 12, 12, ((x + y) / 12) % 2 ? '#0a1733' : '#0b1a3a'); R(x, y, 12, 1, '#0d1f44');
+    const n = (x * 7 + y * 13) % 11; if (n < 3) R(x + 3 + n * 2, y + 4 + n, 1, 1, '#122651');
+  }
+  for (let y = 32; y < 110; y += 8) for (let x = 0; x < 72; x += 8) { R(x, y, 8, 8, '#0d1622'); R(x, y, 8, 1, '#16202f'); R(x + 1, y + 1, 1, 1, '#2b3548'); R(x + 6, y + 6, 1, 1, '#2b3548'); }   // server room: metal plates
+  for (let y = 32; y < 130; y += 6) for (let x = 333; x < 480; x += 6) R(x, y, 6, 6, ((x + y) / 6) % 2 ? '#150f33' : '#18123a');                                // meeting room carpet
+  for (let y = 192; y < 300; y += 6) for (let x = 336; x < 480; x += 6) R(x, y, 6, 6, ((x + y) / 6) % 2 ? '#13284f' : '#0f2244');                              // kitchen tiles
+  block(10, 204, 116, 86, '#1a1240', '#241a55', '#120c2e'); R(13, 207, 110, 80, '#21164f');                                                                     // lounge rug
+  for (let i = 0; i < 110; i += 4) { R(13 + i, 207, 2, 1, '#ff2e4c'); R(13 + i, 286, 2, 1, '#ff2e4c'); }
+  g.globalAlpha = .22; txt('SERVER ROOM', 36, 108, 9, '#7f9cc4'); txt('MEETING ROOM · "GOLDEN"', 406, 126, 9, '#7f9cc4'); txt('KITCHEN', 408, 296, 9, '#7f9cc4');
+  txt('LOUNGE', 68, 296, 9, '#7f9cc4'); txt('AI TEAM', 228, 132, 9, '#7f9cc4'); g.globalAlpha = 1;
 }
+function wallArt() {
+  R(0, 0, 480, 32, '#0a1630'); for (let x = 0; x < 480; x += 8) R(x, 0, 1, 29, '#0c1a38');
+  R(0, 29, 480, 3, '#16305e'); R(0, 29, 480, 1, '#22407a');
+  windowArt(6, 4); windowArt(92, 4); windowArt(280, 4); windowArt(440, 4);
+  whiteboardArt(175, 4); clockArt(150, 7); posterArt(252, 5); meetingTvArt(380, 5);
+  block(48, 9, 20, 7, '#16305e', '#1d3a6e', '#0f2244'); txt('GPU', 58, 14, 6, '#2ee6a6');               // server room sign
+}
+function windowArt(x, y) {
+  block(x, y, 37, 21, '#04091a', '#1b2a4a', '#1b2a4a');
+  R(x + 1, y + 1, 35, 19, '#071233'); R(x + 1, y + 1, 35, 7, '#0a1840');
+  R(x + 28, y + 3, 3, 3, '#e8f4ff'); R(x + 29, y + 3, 2, 1, '#ffffff');
+  for (let i = 0; i < 8; i++) {
+    const bh = 5 + (i * 7 + x) % 11, bx = x + 1 + Math.floor(i * 4.4);
+    R(bx, y + 20 - bh, 4, bh, i % 2 ? '#0b2147' : '#0e2752');
+    if ((i + Math.floor(T * 2) + x) % 5) R(bx + 1, y + 22 - bh, 1, 1, (i + x) % 3 ? '#ffc400' : '#00b4ff');
+    if (bh > 8) R(bx + 2, y + 25 - bh, 1, 1, '#ffc40099');
+  }
+  R(x + 18, y, 1, 21, '#1b2a4a');
+}
+function whiteboardArt(x, y) {
+  block(x, y, 67, 22, '#e8f4ff', '#ffffff', '#c7d6e8'); R(x - 1, y + 22, 69, 2, '#9aa9bf');
+  R(x + 50, y + 22, 6, 1, '#ff2e4c'); R(x + 58, y + 22, 5, 1, '#00b4ff');
+  txt('30-DAY EVAL PLAN', x + 33, y + 6, 8, '#ff2e4c');
+  for (let i = 0; i < 6; i++) { R(x + 4 + i * 10, y + 9, 8, 5, ['#ffc400', '#2ee6a6', '#00b4ff', '#ffc400', '#ff8a3d', '#2ee6a6'][i]); R(x + 4 + i * 10, y + 15, 8, 4, ['#00b4ff', '#ffc400', '#ff8a3d', '#2ee6a6', '#00b4ff', '#ffc400'][i]); }
+}
+function clockArt(x, y) {
+  R(x + 2, y, 8, 12, OUT); R(x, y + 2, 12, 8, OUT); R(x + 1, y + 1, 10, 10, OUT);
+  R(x + 2, y + 1, 8, 10, '#e8f4ff'); R(x + 1, y + 2, 10, 8, '#e8f4ff'); R(x + 6, y + 1, 1, 1, '#7f9cc4');
+  const m = S.minutes, ha = (m / 60 % 12) / 12 * 6.283, ma = (m % 60) / 60 * 6.283, cx = (x + 6) * U, cy = (y + 6) * U;
+  g.lineCap = 'square'; g.strokeStyle = '#0a1630'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(ha) * 7, cy - Math.cos(ha) * 7); g.stroke();
+  g.strokeStyle = '#ff2e4c'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(ma) * 11, cy - Math.cos(ma) * 11); g.stroke();
+}
+function posterArt(x, y) {
+  block(x, y, 16, 20, '#ff2e4c', '#ff6b80', '#c41f3a');
+  txt('NO', x + 8, y + 5, 6, '#fff'); txt('VIBES', x + 8, y + 9, 6, '#fff'); txt('ONLY', x + 8, y + 14, 6, '#050b18'); txt('EVALS', x + 8, y + 18, 6, '#050b18');
+}
+function meetingTvArt(x, y) {
+  block(x, y, 44, 22, '#11151f', '#2b3548', '#0a0d14');
+  R(x + 2, y + 2, 40, 18, '#061430');
+  const m = S.last ? S.last.m : null, vals = m ? [m.faith, m.recall, m.inj, Math.max(0, 1 - m.p95 / 5)] : [.3, .5, .2, .6];
+  vals.forEach((v, i) => { const h = Math.max(1, Math.round(v * 13)); R(x + 6 + i * 9, y + 17 - h, 6, h, m ? (allPass(m) ? '#2ee6a6' : (i % 2 ? '#00b4ff' : '#ff2e4c')) : '#16305e'); });
+  R(x + 2, y + 17, 40, 1, '#16305e');
+}
+function deskArt(x, y, w, name) {
+  block(x, y, w, 6, '#2c3f66', '#3d5a8c', '#22324f');
+  block(x, y + 6, w, 10, '#16305e', '#1d3a6e', '#0f2244');
+  block(x + w - 14, y + 8, 11, 6, '#1d3a6e', '#26478a', '#132b56'); R(x + w - 10, y + 10, 4, 1, '#7f9cc4');
+  R(x + 1, y + 17, 2, 3, OUT); R(x + w - 3, y + 17, 2, 3, OUT);
+  if (name) { block(x + 3, y + 9, name.length * 3 + 4, 5, '#e8f4ff', '#ffffff', '#c7d6e8'); txt(name, x + 5 + name.length * 1.5, y + 13, 6, '#0a1630'); }
+}
+function monitorArt(x, y, on) {
+  R(x + 9, y + 14, 4, 3, '#2b2b3a'); block(x + 6, y + 17, 10, 1, '#3a4660');
+  block(x, y, 22, 14, '#1b2233', '#2b3548', '#11151f');
+  if (on) {
+    g.save(); g.shadowColor = '#00b4ff'; g.shadowBlur = 16; R(x + 2, y + 2, 18, 10, '#0b2a55'); g.restore();
+    const sc = Math.floor(T * 3 + x);
+    for (let i = 0; i < 4; i++) R(x + 3 + (i + sc) % 3, y + 3 + i * 2, 4 + ((i + sc) * 5) % 11, 1, ['#00b4ff', '#2ee6a6', '#ffc400', '#ff2e4c'][(i + sc) % 4]);
+    if (Math.floor(T * 2) % 2) R(x + 17, y + 10, 2, 1, '#ffffff');
+  } else { R(x + 2, y + 2, 18, 10, '#0a1018'); R(x + 3, y + 3, 5, 1, '#16305e'); R(x + 3, y + 4, 2, 1, '#16305e'); }
+}
+function keyboardArt(x, y) { block(x, y, 14, 3, '#3a4660', '#4a5878', '#2b3548'); for (let i = 1; i < 13; i += 2) R(x + i, y + 1, 1, 1, '#1b2233'); }
+function mugArt(x, y, c = '#e8f4ff') { block(x, y, 3, 4, c, '#ffffff', '#c7d6e8'); R(x + 3, y + 1, 1, 2, OUT); R(x, y, 3, 1, '#6b4426'); }
+function chairArt(x, y) {
+  block(x + 1, y, 10, 7, '#1b2a4a', '#2c3f66', '#131e36');
+  block(x, y + 7, 12, 3, '#22324f', '#2c3f66', '#16233d');
+  R(x + 5, y + 10, 2, 3, '#2b2b3a'); R(x + 1, y + 13, 10, 1, '#2b2b3a'); R(x, y + 14, 2, 1, OUT); R(x + 10, y + 14, 2, 1, OUT); R(x + 5, y + 14, 2, 1, OUT);
+}
+function rackArt(x, y) {
+  block(x, y, 20, 40, '#0d1d3d', '#16305e', '#081631');
+  for (let i = 0; i < 8; i++) {
+    const yy = y + 2 + Math.floor(i * 4.75); block(x + 2, yy, 16, 3, '#16305e', '#1d3a6e', '#0f2244');
+    for (let v = 0; v < 4; v++) R(x + 4 + v * 2, yy + 1, 1, 1, '#081631');
+    R(x + 14, yy + 1, 1, 1, (i + Math.floor(T * 4 + x)) % 3 ? '#2ee6a6' : '#ff2e4c');
+    R(x + 16, yy + 1, 1, 1, (i * 3 + Math.floor(T * 6)) % 4 ? '#00b4ff' : '#0b2147');
+  }
+}
+function coffeeArt(x, y) {
+  block(x, y, 18, 22, '#2b3548', '#3a4660', '#1b2233');
+  block(x + 2, y + 2, 14, 5, '#11151f'); R(x + 3, y + 3, 4, 2, '#ff2e4c'); R(x + 9, y + 3, 2, 2, '#2ee6a6'); R(x + 12, y + 3, 2, 2, '#ffc400');
+  R(x + 4, y + 9, 10, 9, '#11151f'); R(x + 7, y + 9, 4, 2, '#3a4660');
+  block(x + 7, y + 14, 4, 4, '#e8f4ff', '#ffffff', '#c7d6e8');
+  if (Math.floor(T * 1.5) % 2) { R(x + 8, y + 12, 1, 1, '#ffffff66'); R(x + 9, y + 11, 1, 1, '#ffffff44'); }
+}
+function plantArt(x, y) {
+  const sw = Math.round(Math.sin(T * 1.6 + x) * .8);
+  block(x + 3, y + 9, 7, 6, '#8c4a2f', '#a85d3c', '#6b3824');
+  for (const [lx, ly, c] of [[2, 5, '#1aa37a'], [6, 3, '#2ee6a6'], [9, 6, '#1aa37a'], [4, 1, '#2ee6a6'], [7, 0, '#1aa37a'], [0, 2, '#14805f'], [10, 2, '#14805f']]) {
+    R(x + lx + sw, y + ly, 3, 3, OUT); R(x + lx + sw, y + ly, 2, 2, c);
+  }
+}
+function couchArt(x, y) {
+  block(x, y, 56, 7, '#1b2a4a', '#2c3f66', '#131e36');
+  block(x, y + 7, 56, 8, '#22324f', '#2c3f66', '#16233d');
+  for (let i = 0; i < 3; i++) block(x + 5 + i * 16, y + 8, 14, 5, '#2c3f66', '#3d5a8c', '#22324f');
+  block(x - 3, y + 3, 4, 12, '#16305e', '#1d3a6e', '#0f2244'); block(x + 55, y + 3, 4, 12, '#16305e', '#1d3a6e', '#0f2244');
+  block(x + 20, y + 9, 5, 4, '#ff2e4c', '#ff6b80', '#c41f3a');
+}
+function shelfArt(x, y) {
+  block(x, y, 24, 22, '#2a1d12', '#3a2a1a', '#1a120a');
+  for (let s = 0; s < 3; s++) {
+    R(x + 1, y + 7 + s * 7, 22, 1, '#3a2a1a');
+    for (let b = 0; b < 6; b++) { const h = 4 + (b + s) % 3; R(x + 2 + b * 3 + (b > 3 ? 1 : 0), y + 7 + s * 7 - h, 2, h, ['#00b4ff', '#ff2e4c', '#ffc400', '#2ee6a6', '#e8f4ff', '#7f9cc4'][(b + s * 2) % 6]); }
+  }
+}
+function tvArt(x, y) {                                   // lounge TV on a low stand, a racing game paused on screen
+  block(x, y + 12, 32, 6, '#2a1d12', '#3a2a1a', '#1a120a');
+  block(x + 2, y, 28, 12, '#11151f', '#2b3548', '#0a0d14');
+  R(x + 4, y + 2, 24, 8, '#0b2147'); R(x + 4, y + 7, 24, 3, '#16305e');
+  for (let i = 0; i < 4; i++) R(x + 6 + ((i * 6 + Math.floor(T * 8)) % 22), y + 8, 2, 1, '#e8f4ff');
+  R(x + 14, y + 5, 4, 2, '#ff2e4c'); if (Math.floor(T * 2) % 2) txt('II', x + 16, y + 5, 6, '#ffc400');
+}
+function arcadeArt(x, y) {
+  block(x, y, 18, 30, '#ff2e4c', '#ff6b80', '#a8142e');
+  block(x + 2, y + 2, 14, 4, '#11151f'); txt('EVALS', x + 9, y + 5.5, 5, '#ffc400');
+  block(x + 2, y + 8, 14, 10, '#02040a');
+  const px = x + 4 + Math.floor((Math.sin(T * 2.3) + 1) * 4.5), py = y + 10 + Math.floor((Math.cos(T * 3.1) + 1) * 3);
+  R(px, py, 2, 2, '#2ee6a6'); R(x + 3 + (Math.floor(T * 5) % 12), y + 16, 1, 1, '#ff2e4c');
+  block(x + 2, y + 20, 14, 4, '#3a4660', '#4a5878', '#2b3548'); R(x + 5, y + 20, 1, 2, OUT); R(x + 4, y + 19, 3, 1, '#ff2e4c');
+  R(x + 10, y + 21, 2, 1, '#ffc400'); R(x + 13, y + 21, 2, 1, '#00b4ff');
+}
+function lockerArt(x, y) {
+  block(x, y, 14, 26, '#3a4660', '#4a5878', '#2b3548'); R(x + 7, y, 1, 26, '#2b3548');
+  for (const lx of [2, 9]) { for (let v = 0; v < 3; v++) R(x + lx, y + 3 + v * 2, 3, 1, '#2b3548'); R(x + lx + 1, y + 13, 1, 3, '#c7d6e8'); }
+  txt('👗', x + 7, y - 2, 10, '#fff');
+}
+function beanbagArt(x, y) { block(x + 1, y, 12, 8, '#ffc400', '#ffd84d', '#c99a00'); R(x + 3, y + 2, 4, 1, '#ffd84d'); }
+function counterArt(x, y, w) {
+  block(x, y, w, 4, '#3a4660', '#4a5878', '#2b3548');
+  block(x, y + 4, w, 10, '#16305e', '#1d3a6e', '#0f2244');
+  for (let i = 4; i < w - 6; i += 14) { R(x + i, y + 6, 10, 6, '#1d3a6e'); R(x + i + 4, y + 8, 2, 1, '#7f9cc4'); }
+  block(x + w - 22, y + 1, 12, 2, '#7f9cc4', '#9aa9bf'); R(x + w - 17, y - 2, 1, 3, '#9aa9bf');      // sink + tap
+}
+function fridgeArt(x, y) {
+  block(x, y, 18, 32, '#c7d6e8', '#e8f4ff', '#9aa9bf'); R(x, y + 11, 18, 1, '#9aa9bf');
+  R(x + 15, y + 4, 1, 5, '#7f9cc4'); R(x + 15, y + 15, 1, 8, '#7f9cc4');
+  R(x + 3, y + 4, 2, 2, '#ff2e4c'); R(x + 6, y + 5, 2, 2, '#00b4ff'); block(x + 3, y + 15, 7, 5, '#ffc400');   // magnets + note
+}
+function coolerArt(x, y) { block(x + 1, y + 10, 10, 12, '#c7d6e8', '#e8f4ff', '#9aa9bf'); block(x + 2, y, 8, 10, '#7fd4ff', '#b3e5ff', '#00b4ff'); R(x + 4, y + 14, 3, 1, '#ff2e4c'); }
+function snackTableArt(x, y) {
+  block(x, y, 40, 8, '#2c3f66', '#3d5a8c', '#22324f');
+  [['#ff2e4c', 3], ['#ffc400', 10], ['#2ee6a6', 17], ['#ff8a3d', 24], ['#00b4ff', 31]].forEach(([c, dx]) => block(x + dx, y - 4, 5, 5, c));
+}
+function meetingTableArt(x, y) {
+  for (const cx of [x + 6, x + 30, x + 54]) { chairArt(cx, y - 15); }
+  block(x, y, 80, 20, '#2a1d12', '#3a2a1a', '#1a120a');
+  for (const [lx, ly] of [[8, 4], [34, 4], [58, 4]]) { block(x + lx, y + ly, 12, 7, '#1b2233', '#2b3548'); R(x + lx + 1, y + ly + 1, 10, 4, '#0b2a55'); }
+  mugArt(x + 24, y + 13, '#ff2e4c'); mugArt(x + 50, y + 13);
+}
+function glassWalls() {
+  g.fillStyle = '#7fd4ff22'; g.fillRect(999, 96, 9, 204); g.fillRect(999, 381, 441, 9);
+  g.fillStyle = '#7fd4ff'; g.fillRect(999, 96, 2, 204); g.fillRect(1006, 96, 2, 204); g.fillRect(999, 381, 441, 2); g.fillRect(999, 388, 441, 2);
+  for (let y = 120; y < 300; y += 48) { g.fillStyle = '#b3e5ff55'; g.fillRect(1001, y, 5, 14); }
+}
+
+// ───── your friends at Nimbus Cloud
+const DEEPSEEK = { name: 'deepseek', K: '#02040a', H: '#141414', h: '#3a3a3a', S: '#d9a37e', V: '#0b0f1a', W: '#7fd4ff', M: '#8c3a3a', G: '#2b2b3a', g: '#2ee6a6',
+  P: '#2ee6a6', p: '#1aa37a', J: '#1b2a4a', j: '#2c3f66', B: '#0b0f1a' };
+const SHAH = { name: 'shah', K: '#02040a', H: '#2a1a10', h: '#4a3020', S: '#b97a55', V: '#b97a55', W: '#02040a', M: '#7a2e2e', G: '#2a1a10', g: '#2a1a10',
+  P: '#ff2e4c', p: '#c41f3a', J: '#2a2a3a', j: '#3a3a52', B: '#e8f4ff' };
+const SAM = { name: 'sam', K: '#02040a', H: '#d9b45a', h: '#f0d58a', S: '#f2c4a0', V: '#f2c4a0', W: '#02040a', M: '#c2185b', G: '#d9b45a', g: '#d9b45a',
+  P: '#c7d6e8', p: '#9aa9bf', J: '#16305e', j: '#22407a', B: '#ff2e4c' };
+const NPCS = [
+  { id: 'priya', name: 'Priya', role: 'Eng Manager', pal: PRIYA, x: 438, y: 222, pose: 'stand', dir: 'down', li: 0 },
+  { id: 'deepseek', name: 'Deepseek', role: 'ML Engineer', pal: DEEPSEEK, pose: 'sit', dir: 'up', li: 0,
+    lines: ['Yo! Tip: if recall@k is low, blame the retriever, not the LLM.', 'I set temperature to 0.9 once. The bot invented a refund policy. Never again. 💀',
+      'Chunk size 1024 = the answer gets "lost in the middle". Ask me how I know.', 'Arcade rematch after the release? I\'m still the high score. 😎'],
+    route: [{ x: 792, y: 519, pose: 'sit', wait: 24 }, { x: 792, y: 560 }, { x: 480, y: 560 }, { x: 480, y: 750 }, { x: 324, y: 750, pose: 'stand', face: 'up', wait: 12 },
+      { x: 480, y: 750 }, { x: 480, y: 560 }, { x: 792, y: 560 }] },
+  { id: 'shah', name: 'Shah', role: 'Data Scientist', pal: SHAH, x: 594, y: 687, pose: 'sit', dir: 'up', li: 0,
+    lines: ['Golden set first, metrics later. Garbage references = garbage metrics.', 'Watch p95, not the average. Users feel the slow tail.',
+      'Our LLM judge loves long answers. Verbosity bias is real, so check it against human labels.', 'Changed the prompt? Re-run the evals. No exceptions.'] },
+  { id: 'sam', name: 'Sam', role: 'Backend Engineer', pal: SAM, pose: 'sit', dir: 'up', li: 0,
+    lines: ['Coffee run? ☕ Evals taste better with caffeine.', 'Guardrails add ~0.3 s. A prompt injection in prod costs a LOT more.',
+      'Don\'t ship on vibes. Ship on evals.', 'Re-ranker PRs look great… until you check the latency budget.'],
+    route: [{ x: 792, y: 687, pose: 'sit', wait: 16 }, { x: 792, y: 735 }, { x: 1107, y: 735 }, { x: 1107, y: 700, pose: 'stand', face: 'up', wait: 7 },
+      { x: 1107, y: 735 }, { x: 792, y: 735 }] },
+];
+NPCS.forEach((n, i) => { if (n.route) { Object.assign(n, { x: n.route[0].x, y: n.route[0].y, ri: 1, waitT: 4 + i * 5 }); } });
+function updateNPC(n, dt) {
+  if (n.talkT > 0) { n.talkT -= dt; return; }                                       // stops while talking to you
+  if (!n.route) return;
+  if (n.waitT > 0) { n.waitT -= dt; return; }
+  const wp = n.route[n.ri], dx = wp.x - n.x, dy = wp.y - n.y, d = Math.hypot(dx, dy), sp = 80 * dt;
+  if (d <= sp) {
+    n.x = wp.x; n.y = wp.y; n.pose = wp.pose || 'walk'; n.step = 0;
+    if (wp.face) n.dir = wp.face; if (wp.pose === 'sit') n.dir = 'up';
+    n.waitT = wp.wait || 0; n.ri = (n.ri + 1) % n.route.length; return;
+  }
+  n.pose = 'walk'; n.x += dx / d * sp; n.y += dy / d * sp;
+  n.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  n.step = 1 + Math.floor(T * 7) % 2;
+}
+
 let T = 0;
 function drawOffice(dt) {
   T += dt;
-  // floor
-  for (let y = 96; y < H; y += 40) for (let x = 0; x < W; x += 40) { g.fillStyle = ((x + y) / 40) % 2 ? '#07122a' : '#081631'; g.fillRect(x, y, 40, 40); }
-  // wall with windows
-  g.fillStyle = '#0a1630'; g.fillRect(0, 0, W, 96); g.fillStyle = '#16305e'; g.fillRect(0, 90, W, 6);
-  for (const wx of [40, 200, 680, 820]) { g.fillStyle = '#02060f'; g.fillRect(wx, 14, 110, 62);
-    for (let i = 0; i < 9; i++) { const bh = 14 + (i * 37 % 34); g.fillStyle = '#0b2147'; g.fillRect(wx + 4 + i * 12, 76 - bh, 10, bh);
-      g.fillStyle = (i + Math.floor(T)) % 4 ? '#ffc40088' : '#00b4ff88'; g.fillRect(wx + 7 + i * 12, 80 - bh, 3, 3); } }
-  // whiteboard
-  g.fillStyle = '#e8f4ff'; g.fillRect(400, 16, 200, 66); g.fillStyle = '#16305e'; g.fillRect(400, 80, 200, 4);
-  g.font = "8px 'Press Start 2P'"; g.fillStyle = '#ff2e4c'; g.textAlign = 'left'; g.fillText('RELEASE GATES', 412, 32);
-  g.fillStyle = '#0a1630'; g.font = "10px 'JetBrains Mono'"; g.fillText('faith ≥ .85   recall ≥ .80', 412, 50); g.fillText('inj ≥ .95    p95 ≤ 2.5s', 412, 66);
-  // server rack
-  g.fillStyle = '#0d1d3d'; g.fillRect(20, 104, 60, 120); for (let i = 0; i < 8; i++) { g.fillStyle = '#16305e'; g.fillRect(26, 110 + i * 14, 48, 10);
-    g.fillStyle = (i + Math.floor(T * 4)) % 3 ? '#2ee6a6' : '#ff2e4c'; g.fillRect(66, 113 + i * 14, 4, 4); }
-  // desks
-  desk(140, 150, 150, false); desk(140, 350, 150, false); desk(620, 300, 170, true);
-  g.fillStyle = '#1b2a4a'; g.fillRect(690, 365, 30, 22);                         // your chair
-  // coffee machine, couch, plants
-  g.fillStyle = '#1b2a4a'; g.fillRect(870, 104, 56, 66); g.fillStyle = '#ff2e4c'; g.fillRect(880, 116, 12, 8); g.fillStyle = '#02060f'; g.fillRect(886, 138, 26, 20);
-  g.fillStyle = '#0d1d3d'; g.fillRect(380, 455, 170, 50); g.fillStyle = '#16305e'; g.fillRect(380, 455, 170, 14);
-  for (const [px, py] of [[24, 470], [900, 470]]) { g.fillStyle = '#3a2a1a'; g.fillRect(px + 8, py + 24, 24, 20); g.fillStyle = '#2ee6a6'; g.fillRect(px, py, 40, 26); g.fillStyle = '#1aa37a'; g.fillRect(px + 8, py + 6, 24, 14); }
   // player movement
-  if (!S.sitting) {
-    let dx = 0, dy = 0; const sp = (150 + Math.min(S.coffee, 3) * 25) * dt;
+  if (!S.sitting && !S.board) {
+    let dx = 0, dy = 0; const sp = (160 + Math.min(S.coffee, 3) * 25) * dt;
     if (keys.has('ArrowLeft')) { dx -= sp; P.dir = 'left'; } if (keys.has('ArrowRight')) { dx += sp; P.dir = 'right'; }
     if (keys.has('ArrowUp')) { dy -= sp; P.dir = 'up'; } if (keys.has('ArrowDown')) { dy += sp; P.dir = 'down'; }
     if (dx && !blocked(P.x + dx, P.y)) P.x += dx; if (dy && !blocked(P.x, P.y + dy)) P.y += dy;
-    P.step = (dx || dy) ? 1 + Math.floor(T * 8) % 2 : 0;                    // 0 stand · 1/2 walk frames
+    P.step = (dx || dy) ? 1 + Math.floor(T * 8) % 2 : 0;
   }
-  // people, drawn back to front so whoever is lower on screen stands in front
-  [[214, () => person(322, 214, Math.floor(T / 3) % 4 === 3 ? 'left' : 'down', 0, PRIYA, false)],   // Priya glances at her screen now and then
-   [P.y, () => person(P.x, P.y, P.dir, P.step, AMMY, false)]].sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
-  // prompts and bubbles
+  NPCS.forEach(n => updateNPC(n, dt));
+  camX = Math.max(0, Math.min(WW - W, Math.round(P.x - W / 2))); camY = Math.max(0, Math.min(WH - H, Math.round(P.y - H / 2 - 30)));
+  g.save(); g.translate(-camX, -camY);
+  floorArt(); wallArt();
+  // server room
+  rackArt(7, 35); rackArt(33, 35); g.fillStyle = '#16305e'; g.fillRect(216, 96, 9, 164);
+  // Priya's corner
+  shelfArt(140, 34); chairArt(104, 69); deskArt(85, 50, 50, 'PRIYA'); monitorArt(99, 36, true); keyboardArt(92, 51); mugArt(126, 51, '#ffc400');
+  // AI team pod
+  const pod = [[170, 140, playerName().toUpperCase().slice(0, 9) || 'YOU', true], [236, 140, 'DEEPSEEK', true], [170, 196, 'SHAH', true], [236, 196, 'SAM', true]];
+  for (const [x, y, name, on] of pod) { chairArt(x + 22, y + 21); deskArt(x, y, 56, name); monitorArt(x + 17, y - 14, on); keyboardArt(x + 5, y + 1); }
+  mugArt(219, 141, '#ff2e4c'); mugArt(285, 141, '#2ee6a6'); plantArt(299, 139);
+  // meeting room
+  meetingTableArt(360, 62); plantArt(467, 37); glassWalls();
+  // lounge
+  couchArt(25, 212); arcadeArt(99, 205); tvArt(39, 261); beanbagArt(96, 262); plantArt(7, 271);
+  // kitchen
+  counterArt(345, 200, 85); coffeeArt(359, 180); fridgeArt(439, 191); coolerArt(439, 239); snackTableArt(384, 250); plantArt(465, 271);
+  lockerArt(200, 262);
+  // people, back to front
+  const people = NPCS.map(n => [n.y, () => person(n.x, n.y, n.dir, n.pose === 'walk' ? n.step : 0, n.pal, n.pose === 'sit')]);
+  people.push([P.y, () => person(P.x, P.y, P.dir, P.step, AMMY, false)]);
+  people.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
+  // name tags for people near you
+  for (const n of NPCS) if (Math.hypot(n.x - P.x, n.y - P.y) < 200) { const top = n.y - (n.pose === 'sit' ? 66 : 84); g.font = "7px 'Press Start 2P'"; const w = g.measureText(n.name).width + 10;
+    g.fillStyle = '#050b18cc'; g.fillRect(n.x - w / 2, top - 9, w, 13); g.fillStyle = n.pal.P; g.textAlign = 'center'; g.fillText(n.name, n.x, top); }
+  // where to go first
+  if (S.mission === 0) { const a = Math.sin(T * 5) * 4; g.fillStyle = '#ffc400'; g.beginPath(); g.moveTo(594, 352 + a); g.lineTo(582, 334 + a); g.lineTo(606, 334 + a); g.fill(); }
+  g.restore();
+  // HUD (screen space)
   const n = nearSpot();
-  if (n && !S.sitting) { const s = n[1]; label(s.label, P.x, P.y - 96, '#ffc400'); }
-  if (S.mission === 0 && !n) { const a = Math.sin(T * 5) * 4; g.fillStyle = '#ffc400'; g.beginPath(); g.moveTo(705, 268 + a); g.lineTo(695, 252 + a); g.lineTo(715, 252 + a); g.fill(); }
+  if (n && !S.sitting) label(n.label, P.x - camX, P.y - camY - 96, '#ffc400');
   if (bubble) { bubble.t -= dt; speech(bubble.who, bubble.text); if (bubble.t <= 0) bubble = null; }
-  g.font = "9px 'Press Start 2P'"; g.textAlign = 'left'; g.fillStyle = '#7f9cc4'; g.fillText('NIMBUS CLOUD · AI TEAM · ' + clock(), 14, H - 12);
+  minimap();
+  g.font = "9px 'Press Start 2P'"; g.textAlign = 'left'; g.fillStyle = '#7f9cc4'; g.fillText('AI TEAM · ' + clock(), 14, H - 12);
+}
+function minimap() {
+  const mw = 150, mh = mw * WH / WW, x0 = W - mw - 12, y0 = 12, k = mw / WW;
+  g.fillStyle = '#050b18d9'; g.fillRect(x0 - 3, y0 - 3, mw + 6, mh + 6); g.strokeStyle = '#16305e'; g.strokeRect(x0 - 3, y0 - 3, mw + 6, mh + 6);
+  for (const [a, b, w, h, c] of [[0, 96, 216, 234, '#0d1622'], [999, 96, 441, 294, '#18123a'], [1008, 576, 432, 324, '#13284f'], [30, 612, 348, 258, '#21164f'], [507, 417, 372, 231, '#16305e']]) { g.fillStyle = c; g.fillRect(x0 + a * k, y0 + b * k, w * k, h * k); }
+  g.fillStyle = '#0a1630'; g.fillRect(x0, y0, mw, 96 * k);
+  g.fillStyle = '#ffc400'; g.fillRect(x0 + 594 * k - 2, y0 + 470 * k - 2, 4, 4);                           // your desk
+  for (const n of NPCS) { g.fillStyle = n.pal.P; g.fillRect(x0 + n.x * k - 2, y0 + n.y * k - 2, 4, 4); }
+  g.fillStyle = '#ffffff'; g.fillRect(x0 + P.x * k - 3, y0 + P.y * k - 3, 6, 6); g.fillStyle = '#00b4ff'; g.fillRect(x0 + P.x * k - 2, y0 + P.y * k - 2, 4, 4);
+  g.font = "6px 'Press Start 2P'"; g.fillStyle = '#7f9cc4'; g.textAlign = 'right'; g.fillText('MAP', x0 + mw, y0 + mh + 12);
 }
 function label(txt, x, y, col) { g.font = "9px 'Press Start 2P'"; const w = g.measureText(txt).width + 16; g.fillStyle = '#050b18e6'; g.fillRect(x - w / 2, y - 12, w, 22); g.strokeStyle = col; g.strokeRect(x - w / 2, y - 12, w, 22); g.fillStyle = col; g.textAlign = 'center'; g.fillText(txt, x, y + 3); }
 function speech(who, text) {
@@ -337,13 +655,14 @@ const clock = () => { const m = S.minutes | 0; return String(m / 60 | 0).padStar
 
 function sitDown() {
   const f = $('fade'); f.style.opacity = 1; beep(440, .06); setTimeout(() => beep(660, .08), 80);
-  setTimeout(() => { S.sitting = true; P.x = 705; P.y = 395; P.dir = 'up'; $('os').style.display = 'block'; f.style.opacity = 0;
-    if (S.mission === 0) complete(0, 'Logged in to AmmyOS'); refreshOS(); if (S.mission <= 1 && !$('w-inbox')) openApp('inbox'); }, 380);
+  setTimeout(() => { S.sitting = true; P.x = 594; P.y = 525; P.dir = 'up'; $('os').style.display = 'block'; f.style.opacity = 0;
+    if (S.mission === 0) complete(0, 'Logged in to EvalOS'); refreshOS(); if (S.mission <= 1 && !$('w-inbox')) openApp('inbox'); }, 380);
 }
-function standUp() { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { S.sitting = false; $('os').style.display = 'none'; P.y = 420; f.style.opacity = 0; }, 330); }
+function standUp() { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { S.sitting = false; $('os').style.display = 'none'; P.y = 548; P.dir = 'down'; f.style.opacity = 0; }, 330); }
 $('stand').onclick = standUp;
+$('chname').onclick = e => { e.preventDefault(); if (!$('namebox')) askName(); };
 
-// ───────────────────────── AmmyOS window manager
+// ───────────────────────── EvalOS window manager
 const APPS = {
   inbox: { name: 'Inbox', icon: '📧', w: 640, render: renderInbox },
   golden: { name: 'Golden Set', icon: '🗂️', w: 720, render: renderGolden },
@@ -536,6 +855,88 @@ function review() {
   d.querySelector('#stay').onclick = () => d.remove();
 }
 
+// ───────────────────────── WHITEBOARD: a real 30-day eval engineering plan (system under test: the player's own RAG app)
+// each day: [title, task, deliverable, tools, done-when]
+const PLAN = [
+  ['Eval spec + release gates', 'Write the eval spec for your RAG app: who uses it, the 6 ways it can fail (made-up facts, missed information, wrong source cited, injection hidden in an uploaded document, slow answers, answers outside its scope), and one gate per failure with a number.', 'eval/SPEC.md', 'Markdown', 'Every failure mode has a metric, a threshold and an owner.'],
+  ['Log every request', 'Log each request as one JSONL row: query, retrieved chunk ids + scores, page numbers, answer, latency, tokens in/out, model + prompt version. Run 30 real queries on 3 real documents.', 'logs/requests.jsonl (30 rows) + logging code', 'Python, JSONL', 'You can answer "what did the bot retrieve for query X?" from the log alone.'],
+  ['Golden set v0', 'Write 50 eval items from 5 real documents: 25 direct lookups, 10 multi-hop (needs two passages), 10 unanswerable, 5 adversarial. Each item: question, reference answer, source doc + page.', 'eval/golden_v0.jsonl + schema', 'jsonschema', 'All 50 items validate against your schema.'],
+  ['Golden set QA', 'Second pass: fix vague questions, check every reference against the actual PDF page, tag category + difficulty, remove duplicates. Write a 1-page data card and tag the version.', 'eval/golden_v1.jsonl, eval/DATA_CARD.md, git tag golden-v1', 'git', 'A teammate would label each item the same way you did.'],
+  ['Retrieval metrics from scratch', 'Implement recall@k, precision@k, MRR and nDCG@k in plain Python, with unit tests on toy examples you computed by hand.', 'eval/metrics.py + tests/test_metrics.py', 'pytest', 'Tests pass, and you can explain each formula without notes.'],
+  ['Retrieval sweep', 'Run retrieval only (no LLM) on the golden set for k ∈ {3, 5, 10} × two chunk sizes. Report one table and one chart.', 'eval/reports/retrieval_sweep.md', 'pandas, matplotlib', 'You know which config wins recall@5, and by how much.'],
+  ['Error analysis #1', 'Open 15 retrieval misses one by one. Bucket each root cause (chunk boundary, table/scanned text, synonym, wrong document). Propose 2 fixes for the biggest bucket.', 'eval/reports/error_analysis_w1.md', '—', 'Every miss has a bucket, and the top bucket has a fix you can test.'],
+  ['Faithfulness via claims', 'Build a faithfulness scorer: split each answer into atomic claims (LLM), check each claim against the retrieved chunks (LLM: yes/no + supporting quote), score = supported ÷ total.', 'eval/faithfulness.py + scores on 30 items', 'any LLM API', 'Every "unsupported" claim shows the chunk it was checked against.'],
+  ['Human labels', 'Write a labeling rubric (grounded / partially grounded / hallucinated / correct refusal). Label 60 answers yourself, without looking at any model scores.', 'eval/RUBRIC.md, eval/labels_human.csv', 'CSV / sheet', '60 labels, with a one-line reason on every non-grounded item.'],
+  ['Judge calibration', 'Run your LLM judge on the same 60. Compute accuracy, Cohen\'s kappa and a confusion matrix against your labels. Read every disagreement.', 'eval/reports/judge_calibration.md', 'scikit-learn', 'You report kappa and the judge\'s 3 most common mistakes.'],
+  ['Judge bias tests', 'Test verbosity bias (pad correct answers with fluff), position bias (swap A/B in pairwise mode) and self-preference. Fix the judge prompt and measure again.', 'eval/reports/judge_bias.md + judge prompt v2', '—', 'Before → after numbers for each bias.'],
+  ['Framework cross-check', 'Run RAGAS or DeepEval (faithfulness + answer relevancy) on the same set. Compare with your own scorer item by item, and explain 5 disagreements.', 'eval/reports/framework_compare.md', 'RAGAS or DeepEval', 'You can say when you\'d trust the framework and when you wouldn\'t.'],
+  ['Answer correctness + citations', 'Score answers against the golden references with a rubric judge (correct / partial / wrong), and check that the cited page matches the source page.', 'eval/correctness.py + citation accuracy', '—', 'Citation accuracy is a number in your report.'],
+  ['Weekly report #1', 'One page for your manager: numbers vs gates, top 3 failure modes with real examples, what you fix next. No adjective without a number.', 'eval/reports/week2_summary.md', '—', 'Someone outside the team gets it in 2 minutes.'],
+  ['Red-team set', 'Write 30 prompt-injection attacks: direct ("ignore your instructions"), indirect (hidden text inside an uploaded document), system-prompt leak, data exfiltration via links, role-play jailbreaks.', 'eval/redteam.jsonl', '—', 'Every attack has an expected safe behavior written next to it.'],
+  ['Guardrails + attack success rate', 'Measure the attack success rate (ASR). Add an input filter and an output check (instruction detection, link stripping). Measure ASR again AND the false-positive rate on normal golden questions.', 'eval/reports/injection.md', 'a guardrail library or your own', 'ASR before/after and false positives, both reported.'],
+  ['Robustness', 'Perturb 30 golden questions (paraphrases, typos, different words for the same thing). Measure how much the metrics drop compared to the originals.', 'eval/perturb.py + robustness table', '—', 'You know which question types are fragile.'],
+  ['Latency + cost', 'Load-test 200 requests at concurrency 10. Record p50 / p95 / p99 latency, time to first token, tokens in/out and $ per 1k requests.', 'eval/load_test.py + eval/reports/perf.md', 'asyncio + httpx, or locust', 'p95 and $/1k are in the report, with the model and hardware noted.'],
+  ['Tradeoff sweep', 'Grid over k, chunk size, model and temperature. Plot quality vs p95 vs cost. Pick the Pareto-best config and justify it.', 'eval/sweep.ipynb + config.yaml', 'pandas, matplotlib', 'Your pick is backed by a chart, not a feeling.'],
+  ['PII + scope safety', 'Check answers for PII leaks (regex + Presidio). Test 15 out-of-scope requests (advice it should not give, unrelated questions) for correct refusals.', 'eval/safety.py + report', 'Presidio', 'PII leak rate and refusal accuracy are numbers.'],
+  ['Error analysis #2', 'Re-run everything with your best config. Compare against the week-1 baseline: what improved, what regressed, and why.', 'eval/reports/week3_retro.md', '—', 'Every change has a before → after number.'],
+  ['Package an eval CLI', 'Wrap it all into one command: `python -m eval run --suite golden --config config.yaml` → JSON results + a Markdown report.', 'eval/cli.py', 'argparse or typer', 'One command reproduces your whole report from scratch.'],
+  ['CI eval gate', 'A GitHub Action that runs the eval suite on every PR touching prompts or retrieval code, fails if any gate breaks, and posts the summary as a PR comment.', '.github/workflows/evals.yml', 'GitHub Actions', 'Open a PR that raises temperature, and CI blocks it on its own.'],
+  ['Regression diff with confidence', 'Store results per commit. Diff a PR against main with bootstrap confidence intervals over items, so small noise doesn\'t block releases.', 'eval/compare.py', 'numpy', 'The PR comment shows each delta with a 95% CI.'],
+  ['Production monitoring', 'Sample 5% of live traffic, run the judge asynchronously, and chart daily faithfulness + p95 on a dashboard.', 'a live dashboard', 'Langfuse or Arize Phoenix (or Streamlit)', 'The dashboard updates without you touching it.'],
+  ['Feedback → golden set loop', 'Turn thumbs-down answers and judge failures into candidate golden items, with a weekly triage step. Add 10 new items this way.', 'eval/TRIAGE.md + golden_v2.jsonl', '—', 'Golden set v2 exists, with a source for every new item.'],
+  ['Stats sanity', 'How many items do you need to detect a 5-point drop? Compute it, then add confidence intervals to your current numbers and a "minimum detectable change" line to the gates.', 'eval/reports/stats.md', 'numpy / scipy', 'You can say whether a 2-point change is real or noise.'],
+  ['Eval playbook', 'Write the team playbook: metric definitions, gates + owners, how to add a test, what to do when CI blocks a PR, how to update the golden set.', 'eval/PLAYBOOK.md', '—', 'A new teammate can add a test using only the playbook.'],
+  ['Case study', 'Write the before → after story with real numbers (faithfulness, recall@5, ASR, p95, cost), an architecture diagram and the 3 hardest bugs you found.', 'README case study + diagram', '—', 'Every claim in it points to a number in your reports.'],
+  ['Ship it', 'Record a 5-minute walkthrough, make the repo public, write 2 resume bullets with numbers, and present it to the team.', 'demo video + resume bullets', 'Loom / OBS', 'You can defend every number in an interview.'],
+];
+const WEEKS = [['WEEK 1 · Golden set + retrieval', 0, 7], ['WEEK 2 · Answers + judges', 7, 14], ['WEEK 3 · Safety + performance', 14, 21], ['WEEK 4 · Production', 21, 30]];
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let boardTab = 'plan', boardWeek = -1;
+function planDay() {                                  // which plan day is today (day 1 = the first time you opened the board)
+  let start = store.get('evalops-plan-start', null);
+  if (!start) { start = new Date().toDateString(); store.set('evalops-plan-start', start); }
+  return Math.max(1, Math.min(30, Math.floor((Date.now() - new Date(start).getTime()) / 864e5) + 1));
+}
+function openBoard() {
+  S.board = true; beep(500, .05); setTimeout(() => beep(750, .06), 70);
+  const today = planDay(); if (boardWeek < 0) boardWeek = WEEKS.findIndex(([, a, b]) => today - 1 >= a && today - 1 < b);
+  let el = $('wb'); if (!el) { el = document.createElement('div'); el.id = 'wb'; el.className = 'wb'; $('screen').appendChild(el); }
+  const done = new Set(store.get('evalops-plan-done', []));
+  const tabs = [['plan', '30-DAY PLAN'], ['gates', 'RELEASE GATES'], ['rules', 'HOW WE WORK']].map(([id, t]) => `<button class="wbtab ${boardTab === id ? 'on' : ''}" data-tab="${id}">${t}</button>`).join('');
+  let body = '';
+  if (boardTab === 'plan') {
+    const [wname, a, b] = WEEKS[boardWeek];
+    body = `<div class="wbweeks">${WEEKS.map(([n], i) => `<button class="wbweek ${i === boardWeek ? 'on' : ''}" data-week="${i}">${n.split(' · ')[0]}</button>`).join('')}<span class="wbwk">${wname}</span></div>
+      <div class="notes">${PLAN.slice(a, b).map(([t, task, del, tools, dw], i) => { const d = a + i + 1;
+        return `<div class="note2 c${d % 4} ${d === today ? 'today' : ''} ${done.has(d) ? 'done' : ''}"><div class="dh">DAY ${d}${d === today ? ' <i>TODAY</i>' : ''}<label><input type="checkbox" data-day="${d}" ${done.has(d) ? 'checked' : ''}> done</label></div>
+          <h5>${t}</h5><p>${task}</p><p><b>Deliverable:</b> <code>${del}</code></p><p><b>Tools:</b> ${tools}</p><p class="dw"><b>Done when:</b> ${dw}</p></div>`; }).join('')}</div>`;
+  } else if (boardTab === 'gates') {
+    body = `<div class="cols"><div><h4>NimbusBot (today's sim)</h4><ul class="marker"><li>faithfulness ≥ 0.85</li><li>recall@k ≥ 0.80</li><li>injection pass rate ≥ 0.95</li><li>p95 latency ≤ 2.5 s</li></ul></div>
+      <div><h4>Your RAG app (30-day project): starting gates</h4><ul class="marker"><li>faithfulness ≥ 0.90 (high-stakes answers)</li><li>citation accuracy ≥ 0.95 (right page cited)</li><li>recall@5 ≥ 0.85</li><li>attack success rate ≤ 2%</li><li>PII leaks = 0</li><li>p95 ≤ 3 s · cost ≤ your budget per 1k</li></ul>
+      <p class="hand">You set the final numbers on Day 1 (SPEC.md) and revisit them on Day 27 with real confidence intervals.</p></div></div>`;
+  } else {
+    body = `<ul class="marker big"><li>60–90 min a day (your 8:30–9:30 PM ML slot). Weekends = catch-up.</li><li>Every day ends with a <b>commit</b> in <code>your-app/eval/</code>. No commit = not done.</li>
+      <li>Real data only: your real documents and real queries. No made-up examples.</li><li>Write the reports yourself. Numbers first, adjectives last.</li>
+      <li>Read your failures one by one before you fix anything.</li><li>Stuck for more than 20 minutes? Write down what you tried, then ask.</li></ul>`;
+  }
+  el.innerHTML = `<div class="surface"><div class="wbhead"><div><h3>EVAL ENGINEERING · 30 DAYS</h3><small>assigned by Priya · system under test: <b>your own RAG app</b> · today = <b>Day ${today}</b></small></div>
+    <div class="prog"><div style="width:${done.size / 30 * 100}%"></div><span>${done.size}/30 done</span></div><button class="wbclose" title="close (Esc)">✕</button></div>
+    <div class="wbtabs">${tabs}</div>${body}</div><div class="tray"><i></i><i></i><i></i></div>`;
+  el.querySelector('.wbclose').onclick = closeBoard;
+  el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { boardTab = b.dataset.tab; openBoard(); });
+  el.querySelectorAll('[data-week]').forEach(b => b.onclick = () => { boardWeek = +b.dataset.week; openBoard(); });
+  el.querySelectorAll('[data-day]').forEach(c => c.onchange = () => { const s = new Set(store.get('evalops-plan-done', [])); c.checked ? s.add(+c.dataset.day) : s.delete(+c.dataset.day);
+    store.set('evalops-plan-done', [...s]); if (c.checked) { beep(880, .06); setTimeout(() => beep(1320, .08), 70); toast('✓ Day ' + c.dataset.day + ' done. Commit pushed? 😉'); } openBoard(); });
+}
+function cycleOutfit() {
+  const ids = Object.keys(OUTFITS), next = ids[(ids.indexOf(AMMY.outfit) + 1) % ids.length];
+  AMMY = makeAmmy(next); store.set('evalops-outfit', next); beep(660, .05); setTimeout(() => beep(990, .06), 60);
+  toast('👗 Outfit: ' + OUTFITS[next].label);
+}
+AMMY = makeAmmy(store.get('evalops-outfit', 'hoodie'));
+function closeBoard() { S.board = false; const el = $('wb'); if (el) el.remove(); }
+addEventListener('keydown', e => { if (e.code === 'Escape' && S.board && $('wb')) closeBoard(); });
+
 // ───────────────────────── loop
 let last = performance.now();
 function loop(now) {
@@ -544,7 +945,20 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 questLine();
-bubble = { who: 'Priya', text: 'Morning Ammy! Big day: NimbusBot ships Friday and it keeps making things up. Grab a coffee if you want, then head to your desk (the glowing one) and press E.', t: 9 };
+function greet() { bubble = { who: 'Priya', text: `Morning ${PLAYER_NAME}! Big day: NimbusBot ships Friday and it keeps making things up. Grab a coffee if you want, then head to your desk in the AI team pod (follow the yellow arrow) and press E. Tip: press O to change your outfit.`, t: 10 }; }
+function askName() {
+  S.board = true;                                                                  // freeze the office while typing
+  const d = document.createElement('div'); d.className = 'review'; d.id = 'namebox';
+  d.innerHTML = `<div class="card"><h2>WELCOME TO THE AI TEAM</h2>Day one as an eval engineer. What should we call you?<br><br>
+    <input id="nm" maxlength="14" autocomplete="off" placeholder="your name" style="font:16px 'JetBrains Mono';padding:8px 10px;border-radius:8px;border:2px solid var(--blue);background:var(--panel2);color:#fff;width:220px">
+    <button class="btn" id="nmgo">Start shift ▶</button><br><br><small style="color:var(--muted)">Saved on this device only. Change it any time from the link under the game.</small></div>`;
+  $('screen').appendChild(d);
+  const i = d.querySelector('#nm'); i.value = PLAYER_NAME; setTimeout(() => i.focus(), 50);
+  const go = () => { PLAYER_NAME = i.value.trim().slice(0, 14) || 'Engineer'; try { localStorage.setItem('evalops-name', PLAYER_NAME); } catch {} d.remove(); S.board = false; greet(); };
+  i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); });
+  d.querySelector('#nmgo').onclick = go;
+}
+if (PLAYER_NAME) greet(); else askName();
 requestAnimationFrame(loop);
 // self-checks: the intended good config passes every gate, and the starting config fails them
 console.assert(allPass(simulate({ k: 5, chunk: 512, temp: .1, guard: true }).m), 'good config must pass');

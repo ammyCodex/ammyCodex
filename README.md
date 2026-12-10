@@ -27,9 +27,9 @@ ammy@bellevue:~$ cat now.txt
 
 <a href="https://ammycodex.github.io/ammyCodex/play/"><img src="assets/eval-ops.gif" width="100%" alt="Eval Ops office sim: walk to the desk, log in to AmmyOS, run evals"/></a>
 
-Walk to your desk, log in to **AmmyOS**, and work a real eval day on a RAG support bot:<br>
+Walk around the Nimbus Cloud office (team pod, meeting room, kitchen, lounge with an arcade, server room), chat with **Priya, Deepseek, Shah and Sam**, pick your outfit, then sit at your desk, log in to **AmmyOS** and work a real eval day on a RAG support bot:<br>
 **clean the golden set → run a baseline → hand-label vs the LLM judge → tune top-k, chunk size, temperature and guardrails until every gate is green → ship or block PRs in CI.**<br>
-A real simulation runs underneath, so every knob has a real tradeoff. **[▶ Play it in your browser](https://ammycodex.github.io/ammyCodex/play/)**
+The whiteboard holds a real **30-day eval engineering plan** (one deliverable a day). A real simulation runs underneath, so every knob has a tradeoff. **[▶ Play it in your browser](https://ammycodex.github.io/ammyCodex/play/)**
 
 <img src="assets/eval-arena.svg" width="100%" alt="Eval Arena: hallucination, retrieval miss, prompt injection, latency, regression"/>
 

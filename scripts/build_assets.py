@@ -35,18 +35,13 @@ GLOW = '''<filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
   <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'''
 SCAN = '<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#000" opacity=".22"/></pattern>'
 
-# Ammy, 24×28: dark hair with ponytail, blue visor, headset with red LED, blue hoodie
-AMMY = [
-    "........KKKKKKKK........", "......KKHHHHHHHHKK......", ".....KHHHhhHHHHHHHK.KKK.", "....KHHHhhHHHHHHHHHKHHHK",
-    "...KHHHhHHHHHHHHHHHHHHHK", "...KHHHHHHHHHHHHHHHHHHK.", "..GKHHHHHHHHHHHHHHHHHK..", ".GGKHHSSSSSSSSSSSSHHHK..",
-    ".GGKHSSSSSSSSSSSSSSHHK..", ".GGKVVVVVVVVVVVVVVVVHK..", ".GgKVWWvVVVVVVWWvVVVHK..", ".GGKVvvvVVVVVVvvvVVVHK..",
-    ".GGKSSSSSSSSSSSSSSSHHK..", "..GKSSBBSSSSSSSSBBSSHK..", "...KSSSSSSSsSSSSSSSSK...", "...KSSSSSSMMMMSSSSSSK...",
-    "....KSSSSSSSSSSSSSSK....", ".....KKSSSSSSSSSSKK.....", ".......KKKSSSSKKK.......", ".....KKPPPKSSKPPPKK.....",
-    "...KKPPPPPPKKPPPPPPKK...", "..KPPPPPPPPPPPPPPPPPPK..", ".KPPpPPPPPPPPPPPPPPpPPK.", ".KPPpPPPPPgggPPPPPPpPPK.",
-    ".KPPpPPPPPgKgPPPPPPpPPK.", ".KPPpPPPPPgggPPPPPPpPPK.", ".KPPpPPPPPPPPPPPPPPpPPK.", ".KKKKKKKKKKKKKKKKKKKKKK.",
-]
-AMMY_PAL = dict(K='#050b18', H='#26375e', h='#4a6aa8', S='#f2c4a0', s='#d99c7a', B='#f29b9b', V=RED, v='#8c1426', W='#ffffff',
-                M='#c2185b', P=BLUE, p='#006a99', G='#2b2b3a', g=RED)
+# Ammy, 16×28 (same pixel art as the game): long wavy black hair, brown eyes, warm skin, blue hoodie, jeans, white sneakers
+_AMMY = ["....KKKKKK......".replace('....KKKKKK......', '.....KKKKKK.....'), "...KKHHHHHHKK...", "..KHHHhhHHHHHK..", ".KHHhHHHHHHhHHK.", ".KHHHHHHHHHHHHK.", "KHHHHSSSSSSHHHHK",
+    "KHHHSSSSSSSSHHHK", "KHhHSEWSSEWSHHhK", "KHHHSSSSSSSSHHHK", "KhHHSSSSSSSSHHHK", "KHHHHSSMMSSHHHhK", "KHHhHKSSSSKHHHHK", "KHHHKKKSSKKKHhHK", "KHhKPPPPPPPPKHHK",
+    "KHHKPPPPPPPPKhHK", ".KHKPPpPPpPPKHK.", ".KhKPPpPPpPPKHK.", "..KSKPPPPPPKSK..", "...KPPPPPPPPK...", "....KJJJJJJK....", "....KJJjjJJK....",
+    "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "....KJJKKJJK....", "...KBBBKKBBBK...", "...KKKK..KKKK..."]
+AMMY = [row if r < 5 else ''.join(('h' if (c + r // 2) % 4 == 0 else 'H') if ch in 'Hh' else ch for c, ch in enumerate(row)) for r, row in enumerate(_AMMY)]
+AMMY_PAL = dict(K='#02040a', H='#2a2640', h='#5a527e', S='#d9a070', E='#4a2a12', W='#ffffff', M='#b5485a', P='#1a9bff', p='#0f6fc0', J='#3b5b9a', j='#2c4577', B='#f4f8fd')
 # eval monsters, two frames
 MON = [["..K....K..", ".KBK..KBK.", ".KBBKKBBK.", "KBBBBBBBBK", "KBWKBBWKBK", "KBBBBBBBBK", "KBKBKBKBBK", "KBBBBBBBBK", ".KKBKKBKK."],
        ["..K....K..", ".KBK..KBK.", ".KBBKKBBK.", "KBBBBBBBBK", "KBKWBBKWBK", "KBBBBBBBBK", "KBBKBKBKBK", "KBBBBBBBBK", "KK.KKBK.KK"]]
@@ -86,7 +81,7 @@ def player_card():
 <rect x="640" y="{y - 13}" width="{full}" height="16" rx="3" fill="#0d1d3d" stroke="{LINE}"/>
 <rect x="640" y="{y - 13}" width="{full * v / 100:.0f}" height="16" rx="3" fill="{col}" filter="url(#glow)" class="bar" style="animation-delay:{.3 + i * .2}s"/>
 <text x="975" y="{y}" class="t s" text-anchor="end" fill="#fff">{shown}</text>''')
-    av = pixels(AMMY, AMMY_PAL, 8, 200 - 12 * 8, 195 - 14 * 8)
+    av = pixels(AMMY, AMMY_PAL, 6.5, 200 - 8 * 6.5, 195 - 14 * 6.5)
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Player card: Amisha Sharma, AI Engineer at Capgemini, Bellevue">
 <defs>{GLOW}{SCAN}
 <radialGradient id="halo"><stop offset="0" stop-color="#0b2a55"/><stop offset="1" stop-color="{BG}"/></radialGradient>
