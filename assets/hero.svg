@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 340" width="1000" height="340" role="img" aria-label="AMISHA SHARMA - AI Engineer, Cybersecurity, Gamer">
 <defs>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#05010f"/><stop offset=".7" stop-color="#1d0540"/><stop offset="1" stop-color="#3b0a5c"/>
+    <stop offset="0" stop-color="#02060f"/><stop offset=".7" stop-color="#061430"/><stop offset="1" stop-color="#0b2147"/>
   </linearGradient>
   <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#ffe45e"/><stop offset=".55" stop-color="#ff6ec7"/><stop offset="1" stop-color="#7b3fe4"/>
+    <stop offset="0" stop-color="#ffc400"/><stop offset=".55" stop-color="#ff2e4c"/><stop offset="1" stop-color="#00b4ff"/>
   </linearGradient>
   <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#1a0233"/><stop offset="1" stop-color="#05010f"/>
+    <stop offset="0" stop-color="#071a3a"/><stop offset="1" stop-color="#02060f"/>
   </linearGradient>
   <mask id="sunCut">
     <rect width="1000" height="340" fill="#fff"/>
@@ -18,7 +18,7 @@
     </g>
   </mask>
   <clipPath id="floorClip"><rect x="0" y="240" width="1000" height="100"/></clipPath>
-  <clipPath id="typed"><rect x="245" y="0" width="0" height="340" class="type"/></clipPath>
+  <clipPath id="typed"><rect x="170" y="0" width="0" height="340" class="type"/></clipPath>
   <filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
     <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
   </filter>
@@ -34,8 +34,8 @@
     @keyframes g2{0%,86%,100%{transform:translate(0,0);opacity:0}87%{transform:translate(6px,2px);opacity:.9}89%{transform:translate(-5px,-1px);opacity:.9}91%{transform:translate(3px,0);opacity:.9}93%{opacity:0}}
     .shake{animation:shake 3.2s steps(1) infinite}
     @keyframes shake{0%,86%,94%,100%{transform:translate(0,0)}88%{transform:translate(2px,-1px)}90%{transform:translate(-2px,1px)}}
-    .type{animation:type 3.6s steps(40) .6s both}
-    @keyframes type{to{width:520px}}
+    .type{animation:type 3.6s steps(50) .6s both}
+    @keyframes type{to{width:660px}}
     .cur{animation:blink 1s steps(1) infinite}
     @keyframes blink{50%{opacity:0}}
     .tw{animation:tw 2.6s ease-in-out infinite alternate}
@@ -57,11 +57,11 @@
 <!-- sun -->
 <g class="sunp"><circle cx="500" cy="190" r="105" fill="url(#sun)" mask="url(#sunCut)" filter="url(#glow)" opacity=".95"/></g>
 <!-- mountains -->
-<path d="M0 240 L90 200 L160 225 L250 170 L330 215 L400 240 Z" fill="#12022a" stroke="#ff2bd6" stroke-width="1.5" opacity=".9"/>
-<path d="M600 240 L680 205 L760 228 L850 175 L930 210 L1000 190 L1000 240 Z" fill="#12022a" stroke="#00f0ff" stroke-width="1.5" opacity=".9"/>
+<path d="M0 240 L90 200 L160 225 L250 170 L330 215 L400 240 Z" fill="#061430" stroke="#ff2e4c" stroke-width="1.5" opacity=".9"/>
+<path d="M600 240 L680 205 L760 228 L850 175 L930 210 L1000 190 L1000 240 Z" fill="#061430" stroke="#00b4ff" stroke-width="1.5" opacity=".9"/>
 <!-- floor grid -->
 <rect x="0" y="240" width="1000" height="100" fill="url(#floor)"/>
-<g clip-path="url(#floorClip)" stroke="#ff2bd6" stroke-width="1.4" opacity=".75">
+<g clip-path="url(#floorClip)" stroke="#ff2e4c" stroke-width="1.4" opacity=".75">
   <g class="grid">
     <line x1="0" y1="222" x2="1000" y2="222"/><line x1="0" y1="244" x2="1000" y2="244"/><line x1="0" y1="266" x2="1000" y2="266"/>
     <line x1="0" y1="288" x2="1000" y2="288"/><line x1="0" y1="310" x2="1000" y2="310"/><line x1="0" y1="332" x2="1000" y2="332"/>
@@ -73,22 +73,22 @@
     <line x1="500" y1="240" x2="1700" y2="340"/>
   </g>
 </g>
-<line x1="0" y1="240" x2="1000" y2="240" stroke="#00f0ff" stroke-width="2" filter="url(#glow)"/>
+<line x1="0" y1="240" x2="1000" y2="240" stroke="#00b4ff" stroke-width="2" filter="url(#glow)"/>
 
 <!-- HUD -->
-<text x="24" y="30" class="f cur" font-size="15" fill="#ffd23f">PLAYER 1 · READY</text>
-<text x="976" y="30" class="f" font-size="15" fill="#00ff9c" text-anchor="end">CREDIT 01</text>
+<text x="24" y="30" class="f cur" font-size="15" fill="#ffc400">PLAYER 1 · READY</text>
+<text x="976" y="30" class="f" font-size="15" fill="#00b4ff" text-anchor="end">CREDIT 01</text>
 
 <!-- name with glitch -->
 <g class="shake">
-  <text x="500" y="128" class="f g1" font-size="74" text-anchor="middle" fill="#00f0ff" letter-spacing="6">AMISHA SHARMA</text>
-  <text x="500" y="128" class="f g2" font-size="74" text-anchor="middle" fill="#ff2bd6" letter-spacing="6">AMISHA SHARMA</text>
+  <text x="500" y="128" class="f g1" font-size="74" text-anchor="middle" fill="#00b4ff" letter-spacing="6">AMISHA SHARMA</text>
+  <text x="500" y="128" class="f g2" font-size="74" text-anchor="middle" fill="#ff2e4c" letter-spacing="6">AMISHA SHARMA</text>
   <text x="500" y="128" class="f" font-size="74" text-anchor="middle" fill="#fff" letter-spacing="6" filter="url(#glow)">AMISHA SHARMA</text>
 </g>
 
 <!-- typed role line -->
 <g clip-path="url(#typed)">
-  <text x="500" y="172" class="f" font-size="21" text-anchor="middle" fill="#7ff8ff" filter="url(#glow)">&gt; AI ENGINEER // CYBERSECURITY // GAMER_</text>
+  <text x="500" y="172" class="f" font-size="21" text-anchor="middle" fill="#7fd4ff" filter="url(#glow)">&gt; AI ENGINEER // EVALS // CYBERSECURITY // GAMER_</text>
 </g>
 
 <rect width="1000" height="340" fill="url(#scan)"/>
