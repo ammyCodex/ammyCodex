@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>AMMY.EXE Arcade</title>
+<meta name="description" content="Two tiny original arcade games by Amisha Sharma: Byte Muncher and Glitch Runner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#07021a; --cyan:#00f0ff; --pink:#ff2bd6; --violet:#7b3fe4; --gold:#ffd23f; --mint:#00ff9c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at top, #1d0540, var(--bg) 70%); color: #cfc6ff;
+    font-family: 'Press Start 2P', 'Courier New', monospace; overflow-x: hidden; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px; }
+  h1 { margin: 6px 0 0; font-size: clamp(14px, 3.4vw, 24px); color: #fff; text-shadow: 0 0 8px var(--pink), 0 0 18px var(--pink); letter-spacing: 2px; text-align: center; }
+  .frame { position: relative; width: min(100%, 880px); border: 3px solid var(--pink); border-radius: 14px; padding: 6px;
+    box-shadow: 0 0 18px #ff2bd688, inset 0 0 18px #ff2bd644; background: #05010f; }
+  canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 8px; touch-action: none; }
+  .frame::after { content: ''; position: absolute; inset: 6px; border-radius: 8px; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,.18) 0 2px, transparent 2px 4px); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  button { font: inherit; font-size: 11px; padding: 12px 14px; border-radius: 8px; cursor: pointer; color: #fff; background: #140a3a;
+    border: 2px solid var(--cyan); box-shadow: 0 0 10px #00f0ff55; }
+  button:hover, button:focus-visible { background: #1f1060; outline: none; box-shadow: 0 0 16px #00f0ffaa; }
+  .pad { display: none; gap: 8px; }
+  .pad button { width: 64px; height: 56px; font-size: 16px; padding: 0; }
+  @media (pointer: coarse) { .pad { display: grid; grid-template-columns: repeat(3, 64px); } }
+  .help { font-size: 9px; line-height: 1.9; text-align: center; color: #9d8fd8; max-width: 760px; }
+  a { color: var(--cyan); }
+</style>
+</head>
+<body>
+<main>
+  <h1>AMMY.EXE ARCADE</h1>
+  <div class="frame"><canvas id="c" width="800" height="440" aria-label="Game screen"></canvas></div>
+  <div class="row">
+    <button id="b1">1 · BYTE MUNCHER</button>
+    <button id="b2">2 · GLITCH RUNNER</button>
+    <button id="bm">SOUND: ON</button>
+  </div>
+  <div class="pad" id="pad" aria-label="Touch controls">
+    <span></span><button data-k="ArrowUp">▲</button><span></span>
+    <button data-k="ArrowLeft">◀</button><button data-k="Space">●</button><button data-k="ArrowRight">▶</button>
+    <span></span><button data-k="ArrowDown">▼</button><span></span>
+  </div>
+  <p class="help">
+    BYTE MUNCHER: arrows / WASD / swipe. Eat every bit. Grab a pink key to patch the bugs for a few seconds, then eat them.<br>
+    GLITCH RUNNER: SPACE / ↑ / tap to jump (double jump works). Jump firewalls and bugs, don't jump into drones, collect data.<br>
+    ESC = menu · M = mute · <a href="https://github.com/ammyCodex">← back to github.com/ammyCodex</a>
+  </p>
+</main>
+<script>
+'use strict';
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const C = { bg: '#07021a', cyan: '#00f0ff', pink: '#ff2bd6', violet: '#7b3fe4', gold: '#ffd23f', mint: '#00ff9c', wall: '#6b5bff', red: '#ff3860' };
+const FONT = "'Press Start 2P', 'Courier New', monospace";
+
+// ───────────── storage (may be blocked: never required)
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// ───────────── sound: tiny square-wave beeps, started on first input
+let actx = null, muted = store.get('ammy-muted', false);
+const bm = document.getElementById('bm');
+const showMute = () => bm.textContent = 'SOUND: ' + (muted ? 'OFF' : 'ON');
+showMute();
+function beep(f, d = .06, type = 'square', vol = .05, slide = 0) {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), v = actx.createGain(), t = actx.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(v).connect(actx.destination); o.start(t); o.stop(t + d + .02);
+  } catch {}
+}
+const toggleMute = () => { muted = !muted; store.set('ammy-muted', muted); showMute(); };
+
+// ───────────── pixel sprites (original designs)
+function sprite(rows, pal) {
+  const s = document.createElement('canvas'); s.width = rows[0].length; s.height = rows.length;
+  const x = s.getContext('2d');
+  rows.forEach((r, y) => [...r].forEach((ch, i) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(i, y, 1, 1); } }));
+  return s;
+}
+const BITBOT = sprite(["...KKKK...", "..KCCCCK..", ".KCCccCCK.", "KCCWKKWCCK", "KCCWKKWCCK", "KCCCCCCCCK", "KCcVVVVcCK", ".KCCCCCCK.", "..KCCCCK..", "...KKKK..."],
+  { K: '#04121a', C: '#00e5ff', c: '#7ff8ff', W: '#fff', V: '#ff2bd6' });
+const BUGROWS = [["K..KK..K", ".KBBBBK.", "KBWBBWBK", ".BBBBBB.", "KBBBBBBK", ".BBBBBB.", "K.KBBK.K"],
+                 [".K.KK.K.", "KKBBBBKK", ".BWBBWB.", "KBBBBBBK", ".BBBBBB.", "KBBBBBBK", ".K.KK.K."]];
+const bugSprites = col => BUGROWS.map(r => sprite(r, { K: '#0b0614', B: col, W: '#fff' }));
+const RUNROWS = [["...KKKKK...", "..KCCCCCK..", "..KCVVVCK..", "..KCCCCCK..", "...KKKKK...", "..KPPPPPK..", ".KPPPPPPPK.", ".KPPPPPPPK.", "..KKPPPKK..", "..KK...KK..", ".KK.....KK."],
+                 ["...KKKKK...", "..KCCCCCK..", "..KCVVVCK..", "..KCCCCCK..", "...KKKKK...", "..KPPPPPK..", ".KPPPPPPPK.", ".KPPPPPPPK.", "..KKPPPKK..", "...KK.KK...", "...KK.KK..."]];
+const RUNNER = RUNROWS.map(r => sprite(r, { K: '#0b0614', C: '#00e5ff', V: '#ff2bd6', P: '#7b3fe4' }));
+const DRONE = sprite(["K.......K", "KK.....KK", ".KKKKKKK.", "KGGGGGGGK", "KGRGGGRGK", ".KKKKKKK."], { K: '#0b0614', G: '#8a8fa8', R: '#ff3860' });
+
+function text(s, x, y, size = 12, col = '#fff', align = 'center', glow = 0) {
+  g.font = `${size}px ${FONT}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col;
+  if (glow) { g.shadowColor = col; g.shadowBlur = glow; }
+  g.fillText(s, x, y); g.shadowBlur = 0;
+}
+
+// ───────────── input
+const held = new Set(); let pressed = [];
+const KEYMAP = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' };
+addEventListener('keydown', e => {
+  const k = KEYMAP[e.code] || e.code;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(k)) e.preventDefault();
+  if (!held.has(k)) pressed.push(k);
+  held.add(k);
+});
+addEventListener('keyup', e => held.delete(KEYMAP[e.code] || e.code));
+document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); pressed.push(b.dataset.k); }));
+let touch0 = null;
+cv.addEventListener('pointerdown', e => { touch0 = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', e => {
+  if (!touch0) return;
+  const dx = e.clientX - touch0[0], dy = e.clientY - touch0[1]; touch0 = null;
+  if (Math.hypot(dx, dy) < 24) { pressed.push('Space'); return; }
+  pressed.push(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp'));
+});
+
+// ───────────── scenes
+let scene = null;
+function go(s) { scene = s; s.init && s.init(); }
+document.getElementById('b1').onclick = () => go(Muncher);
+document.getElementById('b2').onclick = () => go(Runner);
+bm.onclick = toggleMute;
+
+const Menu = {
+  t: 0, sel: 0,
+  update(dt, keys) {
+    this.t += dt;
+    for (const k of keys) {
+      if (k === 'ArrowUp' || k === 'ArrowDown') { this.sel ^= 1; beep(660); }
+      if (k === 'Digit1') return go(Muncher);
+      if (k === 'Digit2') return go(Runner);
+      if (k === 'Enter' || k === 'Space') return go(this.sel ? Runner : Muncher);
+    }
+  },
+  draw() {
+    g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+    // synthwave floor
+    g.strokeStyle = '#ff2bd655'; g.lineWidth = 1;
+    for (let i = 0; i < 10; i++) { const y = 300 + ((i * 16 + this.t * 30) % 160) * (((i * 16 + this.t * 30) % 160) / 160); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    for (let i = -10; i <= 10; i++) { g.beginPath(); g.moveTo(W / 2, 300); g.lineTo(W / 2 + i * 90, H); g.stroke(); }
+    const grad = g.createLinearGradient(0, 130, 0, 300); grad.addColorStop(0, '#ffe45e'); grad.addColorStop(1, '#ff2bd6');
+    g.fillStyle = grad; g.beginPath(); g.arc(W / 2, 300, 120, Math.PI, 0); g.fill();
+    g.fillStyle = C.bg; for (let i = 0; i < 6; i++) g.fillRect(W / 2 - 130, 230 + i * 12, 260, 2 + i);
+    text('AMMY.EXE', W / 2, 70, 34, '#fff', 'center', 18);
+    text('ARCADE', W / 2, 115, 16, C.cyan, 'center', 10);
+    const items = ['1  BYTE MUNCHER', '2  GLITCH RUNNER'];
+    items.forEach((s, i) => {
+      const on = this.sel === i, y = 330 + i * 40;
+      text((on ? '▶ ' : '  ') + s, W / 2, y, 16, on ? C.gold : '#cfc6ff', 'center', on ? 12 : 0);
+    });
+    if ((this.t * 2 | 0) % 2) text('PRESS ENTER / TAP', W / 2, 418, 10, C.mint);
+    text('HI ' + store.get('ammy-hi-m', 0), 20, 20, 9, C.pink, 'left');
+    text('HI ' + store.get('ammy-hi-r', 0), W - 20, 20, 9, C.pink, 'right');
+  },
+};
+
+// ───────────── BYTE MUNCHER
+const MAZE = [
+  "###################",
+  "#........#........#",
+  "#.##.###.#.###.##.#",
+  "#.................#",
+  "#.##.#.#####.#.##.#",
+  "#....#...#...#....#",
+  "####.###.#.###.####",
+  "#.................#",
+  "#.##.#.#####.#.##.#",
+  "#........#........#",
+  "###################",
+];
+const MW = 19, MH = 11, T = 32, OX = (W - MW * T) / 2, OY = 64;
+const isWall = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH || MAZE[y][x] === '#';
+const KEYS_AT = ['1,1', '17,1', '1,9', '17,9'];
+const DIRS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+
+function mover(tx, ty, speed) { return { tx, ty, dx: 0, dy: 0, p: 0, speed, wx: 0, wy: 0 }; }
+const posOf = m => [m.tx + m.dx * m.p, m.ty + m.dy * m.p];
+// advance along the grid; choose(m) is asked for a direction at each tile centre
+function step(m, dt, choose) {
+  let d = m.speed * dt;
+  while (d > 0) {
+    if (m.p === 0) {
+      const [nx, ny] = choose(m);
+      if (nx === 0 && ny === 0) { m.dx = m.dy = 0; return; }
+      m.dx = nx; m.dy = ny;
+    }
+    const left = 1 - m.p;
+    if (d < left) { m.p += d; return; }
+    d -= left; m.tx += m.dx; m.ty += m.dy; m.p = 0;
+    m.onTile && m.onTile(m);
+  }
+}
+
+const Muncher = {
+  init() {
+    this.score = 0; this.lives = 3; this.level = 1; this.over = false; this.t = 0;
+    this.hi = store.get('ammy-hi-m', 0);
+    this.fill(); this.reset();
+  },
+  fill() {
+    this.bits = new Set();
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (MAZE[y][x] === '.') this.bits.add(x + ',' + y);
+    this.bits.delete('9,7');
+    this.keys = new Set(KEYS_AT);
+  },
+  reset() {
+    const sp = 1 + (this.level - 1) * .1;
+    this.hero = mover(9, 7, 5.2 * sp);
+    this.hero.onTile = m => this.eat(m);
+    this.bugs = [[8, 5, C.red], [10, 5, '#ff9f1c'], [9, 3, '#c77dff']].map(([x, y, col], i) => {
+      const b = mover(x, y, 3.4 * sp); b.col = col; b.spr = bugSprites(col); b.home = [x, y]; b.wait = 2.5 + i * 2; return b;
+    });
+    this.scared = 0; this.ready = 1.6; this.chain = 0;
+  },
+  eat(m) {
+    const k = m.tx + ',' + m.ty;
+    if (this.bits.delete(k)) { this.score += 10; beep(880 + (this.bits.size % 2) * 120, .03); }
+    if (this.keys.delete(k)) { this.score += 50; this.scared = 6.5; this.chain = 0; beep(300, .35, 'sawtooth', .05, 600); }
+    if (!this.bits.size && !this.keys.size) { this.level++; beep(523, .1); beep(784, .25); this.fill(); this.reset(); this.ready = 2; }
+  },
+  update(dt, keys) {
+    this.t += dt;
+    for (const k of keys) {
+      if (k === 'Escape') return go(Menu);
+      if (this.over && (k === 'Enter' || k === 'Space')) return this.init();
+      if (DIRS[k]) { this.hero.wx = DIRS[k][0]; this.hero.wy = DIRS[k][1]; }
+    }
+    if (this.over) return;
+    if (this.ready > 0) { this.ready -= dt; return; }
+    const h = this.hero;
+    if (h.p > 0 && h.wx === -h.dx && h.wy === -h.dy && (h.wx || h.wy)) {      // instant reverse between tiles
+      h.tx += h.dx; h.ty += h.dy; h.dx = -h.dx; h.dy = -h.dy; h.p = 1 - h.p;
+    }
+    step(h, dt, m => {
+      if ((m.wx || m.wy) && !isWall(m.tx + m.wx, m.ty + m.wy)) return [m.wx, m.wy];
+      if ((m.dx || m.dy) && !isWall(m.tx + m.dx, m.ty + m.dy)) return [m.dx, m.dy];
+      return [0, 0];
+    });
+    if (this.scared > 0) this.scared -= dt;
+    const [hx, hy] = posOf(h);
+    for (const b of this.bugs) {
+      if (b.wait > 0) { b.wait -= dt; continue; }
+      step(b, dt * (this.scared > 0 ? .6 : 1), m => {                       // patched bugs move slower
+        const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([x, y]) => !isWall(m.tx + x, m.ty + y));
+        let pick = opts.filter(([x, y]) => !(x === -m.dx && y === -m.dy) || opts.length === 1);
+        if (!pick.length) pick = opts;
+        const dist = ([x, y]) => Math.hypot(m.tx + x - hx, m.ty + y - hy);
+        if (Math.random() < (this.scared > 0 ? .7 : .55 + this.level * .05)) {
+          pick.sort((a, c) => this.scared > 0 ? dist(c) - dist(a) : dist(a) - dist(c));
+          return pick[0];
+        }
+        return pick[Math.random() * pick.length | 0];
+      });
+      const [bx, by] = posOf(b);
+      if (Math.hypot(bx - hx, by - hy) < .65) {
+        if (this.scared > 0) {
+          this.chain++; this.score += 200 * this.chain; beep(1200, .15, 'square', .05, -900);
+          b.tx = b.home[0]; b.ty = b.home[1]; b.p = 0; b.dx = b.dy = 0; b.wait = 2.5;
+        } else {
+          this.lives--; beep(400, .6, 'sawtooth', .06, -360);
+          if (this.lives <= 0) { this.over = true; if (this.score > this.hi) { this.hi = this.score; store.set('ammy-hi-m', this.hi); } }
+          else this.reset();
+          return;
+        }
+      }
+    }
+  },
+  draw() {
+    g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+    text('SCORE ' + this.score, OX, 30, 12, C.cyan, 'left');
+    text('LVL ' + this.level, W / 2, 30, 12, C.gold);
+    text('HI ' + Math.max(this.hi, this.score), OX + MW * T, 30, 12, C.pink, 'right');
+    // walls: neon edges facing corridors
+    g.save(); g.strokeStyle = C.wall; g.lineWidth = 2.5; g.shadowColor = C.wall; g.shadowBlur = 8; g.beginPath();
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+      if (MAZE[y][x] !== '#') continue;
+      const X = OX + x * T, Y = OY + y * T, i = 5;
+      const open = (a, b) => a >= 0 && b >= 0 && a < MW && b < MH && MAZE[b][a] !== '#';
+      if (open(x, y - 1)) { g.moveTo(X, Y + i); g.lineTo(X + T, Y + i); }
+      if (open(x, y + 1)) { g.moveTo(X, Y + T - i); g.lineTo(X + T, Y + T - i); }
+      if (open(x - 1, y)) { g.moveTo(X + i, Y); g.lineTo(X + i, Y + T); }
+      if (open(x + 1, y)) { g.moveTo(X + T - i, Y); g.lineTo(X + T - i, Y + T); }
+    }
+    g.stroke(); g.restore();
+    g.fillStyle = '#7ff8ff';
+    for (const k of this.bits) { const [x, y] = k.split(',').map(Number); g.fillRect(OX + x * T + T / 2 - 3, OY + y * T + T / 2 - 3, 6, 6); }
+    const pulse = .6 + .4 * Math.sin(this.t * 8);
+    for (const k of this.keys) {
+      const [x, y] = k.split(',').map(Number);
+      g.save(); g.globalAlpha = pulse; g.fillStyle = C.pink; g.shadowColor = C.pink; g.shadowBlur = 14;
+      g.fillRect(OX + x * T + 8, OY + y * T + 8, T - 16, T - 16); g.restore();
+      g.fillStyle = '#fff'; g.fillRect(OX + x * T + 13, OY + y * T + 13, 6, 6);
+    }
+    g.imageSmoothingEnabled = false;
+    const frame = (this.t * 6 | 0) % 2;
+    for (const b of this.bugs) {
+      const [x, y] = posOf(b);
+      const blink = this.scared > 0 && this.scared < 2 && (this.t * 8 | 0) % 2;
+      const img = this.scared > 0 && !blink ? (this._blue = this._blue || bugSprites('#3a86ff'))[frame] : b.spr[frame];
+      g.drawImage(img, OX + x * T + 2, OY + y * T + 3, 28, 25);
+    }
+    const [hx, hy] = posOf(this.hero);
+    g.save(); g.shadowColor = C.cyan; g.shadowBlur = 10; g.drawImage(BITBOT, OX + hx * T + 1, OY + hy * T + 1, 30, 30); g.restore();
+    for (let i = 0; i < this.lives; i++) g.drawImage(BITBOT, OX + i * 26, OY + MH * T + 10, 20, 20);
+    text('ESC MENU', OX + MW * T, OY + MH * T + 20, 9, '#9d8fd8', 'right');
+    if (this.ready > 0) text(this.level > 1 && this.ready > 1.6 ? 'LEVEL ' + this.level : 'READY!', W / 2, OY + 7 * T + T / 2 - 32, 16, C.gold, 'center', 10);
+    if (this.over) {
+      g.fillStyle = '#07021acc'; g.fillRect(0, 0, W, H);
+      text('GAME OVER', W / 2, 180, 30, C.pink, 'center', 16);
+      text('SCORE ' + this.score, W / 2, 235, 14, '#fff');
+      if ((this.t * 2 | 0) % 2) text('ENTER / TAP TO RETRY', W / 2, 290, 11, C.mint);
+    }
+  },
+};
+
+// ───────────── GLITCH RUNNER
+const GY = 370;
+const Runner = {
+  init() {
+    this.y = GY; this.vy = 0; this.jumps = 0; this.speed = 360; this.dist = 0; this.coins = 0; this.t = 0;
+    this.obs = []; this.coinsOn = []; this.next = 1.2; this.over = false; this.hi = store.get('ammy-hi-r', 0);
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    this.far = []; this.near = [];
+    for (let x = 0; x < W * 2; x += rnd(48, 96)) this.far.push([x, rnd(40, 50), rnd(60, 170)]);
+    for (let x = 0; x < W * 2; x += rnd(40, 80)) this.near.push([x, rnd(34, 46), rnd(30, 100)]);
+    this.flash = 0;
+  },
+  get score() { return Math.floor(this.dist / 10) + this.coins * 50; },
+  update(dt, keys) {
+    this.t += dt;
+    for (const k of keys) {
+      if (k === 'Escape') return go(Menu);
+      if (this.over && (k === 'Enter' || k === 'Space')) return this.init();
+      if (!this.over && (k === 'Space' || k === 'ArrowUp' || k === 'Enter') && this.jumps < 2) {
+        this.vy = this.jumps ? -680 : -800; this.jumps++; beep(this.jumps === 1 ? 520 : 760, .1, 'square', .04, 300);
+      }
+    }
+    if (this.over) return;
+    this.speed = Math.min(900, this.speed + 9 * dt);
+    const dx = this.speed * dt;
+    this.dist += dx;
+    // physics (shorter hop if the jump key is released early)
+    const g2 = this.vy < 0 && !(held.has('Space') || held.has('ArrowUp')) ? 3600 : 2300;
+    this.vy += g2 * dt; this.y += this.vy * dt;
+    if (this.y >= GY) { this.y = GY; this.vy = 0; this.jumps = 0; }
+    // spawn
+    this.next -= dt;
+    if (this.next <= 0) {
+      const r = Math.random();
+      if (r < .45) this.obs.push({ kind: 'wall', x: W + 20, y: GY - 40, w: 30, h: 40 });
+      else if (r < .75) this.obs.push({ kind: 'bug', x: W + 20, y: GY - 28, w: 32, h: 28 });
+      else this.obs.push({ kind: 'drone', x: W + 20, y: GY - 112, w: 36, h: 24 });
+      if (Math.random() < .6) { const n = 1 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) this.coinsOn.push({ x: W + 160 + i * 34, y: GY - 70 - Math.random() * 90 }); }
+      this.next = Math.max(.55, 1.5 - this.speed / 1200) + Math.random() * .7;
+    }
+    for (const o of this.obs) o.x -= dx;
+    for (const c of this.coinsOn) c.x -= dx;
+    this.obs = this.obs.filter(o => o.x > -60);
+    this.coinsOn = this.coinsOn.filter(c => c.x > -30 && !c.got);
+    // collisions (player box inset so it feels fair)
+    const px = 120 + 8, pw = 28, py = this.y - 44 + 6, ph = 36;
+    for (const o of this.obs) {
+      if (px < o.x + o.w - 4 && px + pw > o.x + 4 && py < o.y + o.h - 4 && py + ph > o.y + 4) {
+        this.over = true; this.flash = .3; beep(220, .7, 'sawtooth', .06, -180);
+        if (this.score > this.hi) { this.hi = this.score; store.set('ammy-hi-r', this.hi); }
+      }
+    }
+    for (const c of this.coinsOn) if (Math.abs(c.x - (px + pw / 2)) < 24 && Math.abs(c.y - (py + ph / 2)) < 30) { c.got = true; this.coins++; beep(1320, .08); }
+    if (this.flash > 0) this.flash -= dt;
+  },
+  draw() {
+    const sky = g.createLinearGradient(0, 0, 0, GY); sky.addColorStop(0, '#090018'); sky.addColorStop(1, '#2b0a4f');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#ff2bd633'; g.beginPath(); g.arc(640, 110, 60, 0, 7); g.fill();
+    const layer = (arr, sp, col, win) => {
+      const off = (this.dist * sp) % (W * 2);
+      for (const [x, w, h] of arr) for (const shift of [0, W * 2]) {
+        const X = x - off + shift; if (X > W || X + w < 0) continue;
+        g.fillStyle = col; g.fillRect(X, GY - h, w, h);
+        g.fillStyle = win;
+        for (let wy = GY - h + 10; wy < GY - 10; wy += 16) for (let wx = X + 7; wx < X + w - 7; wx += 13) if (((wx * 7 + wy * 3) | 0) % 5 === 0) g.fillRect(wx, wy, 5, 7);
+      }
+    };
+    layer(this.far, .15, '#1b0d45', '#ff2bd6aa');
+    layer(this.near, .4, '#2a1060', '#00f0ffaa');
+    g.fillStyle = '#12052b'; g.fillRect(0, GY, W, H - GY);
+    g.save(); g.strokeStyle = C.cyan; g.lineWidth = 3; g.shadowColor = C.cyan; g.shadowBlur = 10;
+    g.beginPath(); g.moveTo(0, GY); g.lineTo(W, GY); g.stroke(); g.restore();
+    g.fillStyle = C.violet; const d = this.dist % 40;
+    for (let x = -d; x < W; x += 40) g.fillRect(x, GY + 20, 20, 3);
+    g.imageSmoothingEnabled = false;
+    for (const o of this.obs) {
+      g.save(); g.shadowBlur = 10;
+      if (o.kind === 'wall') {
+        g.shadowColor = '#ff6b35';
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { g.fillStyle = (r + c) % 2 ? '#ff6b35' : C.gold; g.fillRect(o.x + c * 10, o.y + r * 10, 9, 9); }
+      } else if (o.kind === 'bug') {
+        g.shadowColor = C.red; g.drawImage((this._bug = this._bug || bugSprites(C.red))[(this.t * 8 | 0) % 2], o.x, o.y, o.w, o.h);
+      } else {
+        g.shadowColor = C.red; g.drawImage(DRONE, o.x, o.y + Math.sin(this.t * 6) * 3, o.w, o.h);
+      }
+      g.restore();
+    }
+    for (const c of this.coinsOn) {
+      g.save(); g.fillStyle = C.gold; g.shadowColor = C.gold; g.shadowBlur = 10;
+      const s = Math.abs(Math.sin(this.t * 5 + c.x / 50)) * 14 + 4;
+      g.fillRect(c.x - s / 2, c.y - 9, s, 18); g.restore();
+    }
+    const fr = this.y < GY ? 0 : (this.t * 10 | 0) % 2;
+    g.save(); g.shadowColor = C.cyan; g.shadowBlur = 8; g.drawImage(RUNNER[fr], 120, this.y - 44, 44, 44); g.restore();
+    text('SCORE ' + this.score, 20, 24, 12, C.cyan, 'left');
+    text('DATA ' + this.coins, W / 2, 24, 12, C.gold);
+    text('HI ' + Math.max(this.hi, this.score), W - 20, 24, 12, C.pink, 'right');
+    if (this.dist < 400 && !this.over) text('SPACE / TAP TO JUMP · TWICE FOR DOUBLE JUMP', W / 2, 70, 9, C.mint);
+    if (this.flash > 0) { g.fillStyle = `rgba(255,43,214,${this.flash})`; g.fillRect(0, 0, W, H); }
+    if (this.over) {
+      g.fillStyle = '#07021acc'; g.fillRect(0, 0, W, H);
+      text('SYSTEM CRASH', W / 2, 170, 28, C.pink, 'center', 16);
+      text('SCORE ' + this.score + '  ·  DATA ' + this.coins, W / 2, 228, 13, '#fff');
+      if ((this.t * 2 | 0) % 2) text('ENTER / TAP TO REBOOT', W / 2, 285, 11, C.mint);
+    }
+  },
+};
+
+// ───────────── loop
+go(Menu);
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const keys = pressed; pressed = [];
+  for (const k of keys) if (k === 'KeyM') toggleMute();
+  scene.update(dt, keys);
+  scene.draw();
+  requestAnimationFrame(frame);
+}
+document.fonts && document.fonts.ready.then(() => {}).catch(() => {});
+requestAnimationFrame(frame);
+// self-check: maze is closed and every corridor tile is reachable from the start
+(() => {
+  const seen = new Set(['9,7']), q = [[9, 7]];
+  while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + a) + ',' + (y + b); if (!isWall(x + a, y + b) && !seen.has(k)) { seen.add(k); q.push([x + a, y + b]); } } }
+  let n = 0; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (MAZE[y][x] === '.') n++;
+  console.assert(seen.size === n, 'maze has unreachable tiles', seen.size, n);
+})();
+</script>
+</body>
+</html>
