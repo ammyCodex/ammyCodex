@@ -44,8 +44,8 @@
 <text x="975" y="288" class="t s" text-anchor="end" fill="#fff">82</text>
 <text x="420" y="320" class="t s">C++ · DSA (live)</text>
 <rect x="640" y="307" width="290" height="16" rx="3" fill="#0d1d3d" stroke="#16305e"/>
-<rect x="640" y="307" width="23" height="16" rx="3" fill="#ffc400" filter="url(#glow)" class="bar" style="animation-delay:1.3s"/>
-<text x="975" y="320" class="t s" text-anchor="end" fill="#fff">13/162</text>
+<rect x="640" y="307" width="26" height="16" rx="3" fill="#ffc400" filter="url(#glow)" class="bar" style="animation-delay:1.3s"/>
+<text x="975" y="320" class="t s" text-anchor="end" fill="#fff">15/162</text>
 <text x="420" y="354" class="t" font-size="13" fill="#ffc400">SPECIAL MOVES: RAG STRIKE · EVAL GATE · PORT SCAN · AES-256 CLOAK</text>
 <rect width="1000" height="380" rx="18" fill="url(#scan)"/>
 </svg>
